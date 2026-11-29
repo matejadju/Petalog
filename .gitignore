@@ -41,3 +41,5 @@ tmp/
 # ===== Docker =====
 pgdata/
 docker-compose.override.yml
+
+.playwright-mcp/

@@ -1,0 +1,19 @@
+prefix_rule(
+    pattern = [["git", "git.exe"], "push", ["--force", "-f", "--force-with-lease"]],
+    decision = "forbidden",
+    match = ["git push --force", "git.exe push -f", "git push --force-with-lease origin main"],
+)
+
+prefix_rule(
+    pattern = [["git", "git.exe"], "reset", "--hard"],
+    decision = "forbidden",
+    match = ["git reset --hard", "git.exe reset --hard HEAD"],
+)
+
+# Catch other argument orderings when the executable and subcommand match.
+prefix_rule(
+    pattern = [["git", "git.exe"], ["push", "reset"]],
+    decision = "prompt",
+    match = ["git push origin --force", "git reset HEAD --hard"],
+    not_match = ["git status --short"],
+)

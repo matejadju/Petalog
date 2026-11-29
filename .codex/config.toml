@@ -1,0 +1,66 @@
+# Supported by Codex CLI 0.172.0.
+approval_policy = "on-request"
+approvals_reviewer = "user"
+default_permissions = "petalog"
+allow_login_shell = false
+
+[features]
+hooks = true
+prefer_mxc = true
+
+[windows]
+sandbox = "elevated"
+
+[shell_environment_policy]
+inherit = "all"
+include_only = ["PATH", "PATHEXT", "COMSPEC", "SYSTEMROOT", "WINDIR", "SYSTEMDRIVE", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMDATA", "TEMP", "TMP", "OS", "HOMEDRIVE", "HOMEPATH"]
+
+[permissions.petalog]
+description = "Petalog workspace editing with secret path restrictions"
+
+[permissions.petalog.filesystem]
+":minimal" = "read"
+"~/.ssh" = "deny"
+"~/.aws" = "deny"
+"~/.azure" = "deny"
+"~/.gnupg" = "deny"
+"~/.npmrc" = "deny"
+glob_scan_max_depth = 6
+
+[permissions.petalog.filesystem.":workspace_roots"]
+"." = "write"
+".git" = "read"
+".agents" = "read"
+".codex" = "read"
+".aws" = "deny"
+".env" = "deny"
+"frontend/.env" = "deny"
+"backend/.env" = "deny"
+"**/.env" = "deny"
+"**/.env.*" = "deny"
+"**/*.env" = "deny"
+"**/*.pem" = "deny"
+"**/*.key" = "deny"
+"**/*.pfx" = "deny"
+"**/*.p12" = "deny"
+"**/id_rsa" = "deny"
+"**/id_ed25519" = "deny"
+"**/.npmrc" = "deny"
+"**/secrets" = "deny"
+
+[permissions.petalog.network]
+enabled = false
+
+[[hooks.PostToolUse]]
+matcher = "^apply_patch$"
+
+[[hooks.PostToolUse.hooks]]
+type = "command"
+command = "node .codex/hooks/lint.cjs"
+timeout = 60
+
+[mcp_servers.playwright]
+command = "npx.cmd"
+args = ["-y", "@playwright/mcp@0.0.86", "--browser=msedge", "--headless", "--isolated"]
+startup_timeout_sec = 60
+tool_timeout_sec = 30

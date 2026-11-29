@@ -168,6 +168,53 @@ Projekt sledi strategiji [GitHub Flow](https://docs.github.com/en/get-started/us
 
 Veja `main` je zaščitena: neposredni push, prisilno prepisovanje zgodovine in brisanje veje niso dovoljeni.
 
+## Agentno programiranje
+
+Pri razvoju Petaloga smo uporabili **OpenAI Codex CLI 0.172.0** z modelom **GPT-6.2-Sol**. V Windows PowerShellu zaženi CLI iz korena repozitorija.
+
+```powershell
+codex.cmd
+```
+
+[AGENTS.md](AGENTS.md) določa projektna navodila za agenta, vključno z razvojnim postopkom, konvencijami, preverjanjem kode in omejitvami dostopa.
+
+| Datoteka | Namen |
+| --- | --- |
+| [.agents/skills/add-api-endpoint/SKILL.md](.agents/skills/add-api-endpoint/SKILL.md) | Postopek za dodajanje ali razširjanje končnih točk REST API. |
+| [.agents/skills/write-tests/SKILL.md](.agents/skills/write-tests/SKILL.md) | Postopek za pripravo in izvajanje testov Vitest ter pregled pokritosti. |
+| [.codex/config.toml](.codex/config.toml) | Projektna konfiguracija Codex CLI, vključno s profilom dovoljenj. |
+| [.codex/rules/git.rules](.codex/rules/git.rules) | Pravila za odobritev ali zavrnitev določenih ukazov Git. |
+| [.codex/hooks/lint.cjs](.codex/hooks/lint.cjs) | Skripta, ki po uspešnem popravku izvorne datoteke z `apply_patch` zažene ESLint za prizadeti del projekta. |
+
+Razvoj zgodbe **Iskanje lastnikovih živali po imenu** je dokumentiran v [specifikaciji](docs/specs/001-iskanje-zivali-po-imenu/spec.md), [tehničnem načrtu](docs/specs/001-iskanje-zivali-po-imenu/plan.md) in [seznamu nalog](docs/specs/001-iskanje-zivali-po-imenu/tasks.md).
+
+S Playwright MCP smo v brskalniku preverili filtriranje, prazna stanja, navigacijo do kartona in omrežne zahteve med vnosom. Brskalniški preizkusi so uporabili zgrajeni frontend in simulirane odgovore API-ja. Pokritost teh preizkusov se konča na meji API-ja. Celovit preizkus od začetka do konca bi vključeval še dejanski backend in podatkovno bazo.
+
+### Lokalno preverjanje
+
+Po namestitvi odvisnosti zaženi sklopa iz korena repozitorija. `test:coverage` izvede teste Vitest in pripravi poročilo o pokritosti.
+
+```powershell
+Push-Location frontend -ErrorAction Stop
+try {
+    npm.cmd run lint
+    npm.cmd run build
+    npm.cmd run test:coverage
+} finally {
+    Pop-Location
+}
+
+Push-Location backend -ErrorAction Stop
+try {
+    npx.cmd prisma generate
+    npm.cmd run lint
+    npm.cmd run build
+    npm.cmd run test:coverage
+} finally {
+    Pop-Location
+}
+```
+
 ## CI/CD cevovod
 
 Projekt uporablja GitHub Actions za samodejno preverjanje kode, gradnjo, testiranje in namestitev aplikacije.
