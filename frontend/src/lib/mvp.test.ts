@@ -1,7 +1,7 @@
 
 import { describe, expect, it } from "vitest";
 import { registerSchema, loginSchema } from "../auth/schemas";
-import { pluralize, formatAge } from "./animals";
+import { filterAnimalsByName, formatAge, pluralize, type OwnedAnimal } from "./animals";
 import { formatAllergy } from "./allergies";
 
 const validUser = {
@@ -96,6 +96,54 @@ describe("US-03: Prikaz podatkov zivaji", () => {
 
   it("ob manjkajoci starosti izpise Ni podatka", () => {
     expect(formatAge(null)).toBe("Ni podatka");
+  });
+});
+
+describe("Iskanje lastnikovih živali po imenu", () => {
+  function animal(id: number, name: string): OwnedAnimal {
+    return {
+      id,
+      name,
+      species: "DOG",
+      breed: null,
+      sex: "UNKNOWN",
+      dateOfBirth: null,
+      age: null,
+      microchipNumber: null,
+      canDelete: true,
+      nextVaccination: null,
+    };
+  }
+
+  const animals = [animal(11, "Bela"), animal(12, "Luna"), animal(13, "Lunko")];
+
+  it("najde del imena brez razlikovanja velikosti črk in obreže robne presledke", () => {
+    expect(filterAnimalsByName(animals, "  UN  ")).toEqual([animals[1], animals[2]]);
+  });
+
+  it("išče že z enim znakom", () => {
+    expect(filterAnimalsByName(animals, "e")).toEqual([animals[0]]);
+  });
+
+  it.each(["", "   "])("za prazen obrezan vnos (%j) ohrani seznam", (query) => {
+    expect(filterAnimalsByName(animals, query)).toEqual(animals);
+  });
+
+  it("vrne prazen seznam brez ujemanja ali brez naloženih živali", () => {
+    expect(filterAnimalsByName(animals, "Rex")).toEqual([]);
+    expect(filterAnimalsByName([], "Luna")).toEqual([]);
+  });
+
+  it("ohrani vse zadetke z enakim imenom in njihov vrstni red", () => {
+    const sameName = [animal(14, "Luna"), animals[0], animals[1]];
+    expect(filterAnimalsByName(sameName, "luna").map(({ id }) => id)).toEqual([14, 12]);
+  });
+
+  it("upošteva diakritiko in notranje presledke", () => {
+    const names = [animal(15, "Črna  Pika"), animal(16, "Crna Pika")];
+    expect(filterAnimalsByName(names, "črna  pika")).toEqual([names[0]]);
+    expect(filterAnimalsByName(names, "crna")).toEqual([names[1]]);
+    expect(filterAnimalsByName(names, "črna pika")).toEqual([]);
   });
 });
 

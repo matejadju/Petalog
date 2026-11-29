@@ -32,6 +32,13 @@ export type AnimalSearchResult = {
   owner: { id: number; firstName: string; lastName: string };
 };
 
+export function filterAnimalsByName(animals: readonly OwnedAnimal[], query: string) {
+  const term = query.trim().toLowerCase();
+  if (!term) return animals;
+
+  return animals.filter((animal) => animal.name.toLowerCase().includes(term));
+}
+
 export const speciesLabels: Record<Species, string> = {
   DOG: "Pes",
   CAT: "Mačka",

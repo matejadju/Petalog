@@ -17,8 +17,9 @@ import { AppFrame } from "../../components/ui/AppFrame";
 import { Badge } from "../../components/ui/Badge";
 import { Btn } from "../../components/ui/Btn";
 import { Card } from "../../components/ui/Card";
+import { Field } from "../../components/ui/Field";
 import { Note } from "../../components/ui/Note";
-import { formatAge, speciesLabels, type OwnedAnimal } from "../../lib/animals";
+import { filterAnimalsByName, formatAge, speciesLabels, type OwnedAnimal } from "../../lib/animals";
 import { api } from "../../lib/api";
 import { formatDate } from "../../lib/dates";
 import { statusLabels, statusTones, type VaccinationStatus } from "../../lib/vaccinations";
@@ -113,6 +114,7 @@ function AnimalCard({
 export function OwnerDashboardPage() {
   const { user } = useAuth();
   const [animals, setAnimals] = useState<OwnedAnimal[] | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
   const [editing, setEditing] = useState<EditState>(null);
@@ -140,6 +142,8 @@ export function OwnerDashboardPage() {
     setDeleting(null);
     setReloadCount((count) => count + 1);
   }
+
+  const visibleAnimals = animals ? filterAnimalsByName(animals, searchQuery) : [];
 
   return (
     <AppFrame title="Nadzorna plošča">
@@ -175,8 +179,21 @@ export function OwnerDashboardPage() {
       )}
 
       {animals && animals.length > 0 && (
+        <Field
+          label="Išči po imenu"
+          type="search"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+        />
+      )}
+
+      {animals && animals.length > 0 && visibleAnimals.length === 0 && !error && (
+        <p role="status" className="text-muted-foreground">Ni živali s tem imenom</p>
+      )}
+
+      {visibleAnimals.length > 0 && (
         <div className="grid gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-3">
-          {animals.map((animal) => (
+          {visibleAnimals.map((animal) => (
             <AnimalCard
               key={animal.id}
               animal={animal}
