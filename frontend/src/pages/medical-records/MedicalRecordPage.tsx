@@ -84,7 +84,7 @@ export function MedicalRecordPage() {
       {error && <Note tone="bad">{error}</Note>}
       {!data && !error && <p className="text-muted-foreground">Nalaganje ...</p>}
 
-      {data && record && (
+      {data && record && String(record.id) === id && (
         <RecordLayout
           animal={data.animal}
           allergies={data.allergies}
@@ -115,6 +115,7 @@ export function MedicalRecordPage() {
 
             {!isClosed && isAuthor ? (
               <RecordForm
+                animalId={record.animalId}
                 key={`${record.id}-${saveCount}`}
                 record={record}
                 allergies={data.allergies}

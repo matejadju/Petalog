@@ -47,11 +47,17 @@ export function NewMedicalRecordPage() {
     <AppFrame title="Nov zdravstveni zapis" subtitle={patient?.animal.name}>
       {error && <Note tone="bad">{error}</Note>}
       {!patient && !error && <p className="text-muted-foreground">Nalaganje ...</p>}
-      {patient && (
+      {patient && String(patient.animal.id) === id && (
         <RecordLayout animal={patient.animal} allergies={patient.allergies}>
           <Card className="gap-6">
             <h2 className="font-display text-[24px] font-bold">Zdravstveni zapis</h2>
-            <RecordForm record={null} allergies={patient.allergies} onSave={handleSave} />
+            <RecordForm
+              key={patient.animal.id}
+              animalId={patient.animal.id}
+              record={null}
+              allergies={patient.allergies}
+              onSave={handleSave}
+            />
           </Card>
         </RecordLayout>
       )}

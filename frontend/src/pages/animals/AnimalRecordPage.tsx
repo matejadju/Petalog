@@ -17,6 +17,7 @@ import { AddVaccinationDialog } from "./AddVaccinationDialog";
 import { AllergiesCard } from "./AllergiesCard";
 import { AnimalHeader } from "./AnimalHeader";
 import { Timeline } from "./Timeline";
+import { WeightMeasurementsCard } from "./WeightMeasurementsCard";
 
 const TABS = ["Časovnica", "Cepljenja"];
 const TIMELINE_TAB = 0;
@@ -136,6 +137,9 @@ export function AnimalRecordPage() {
       {animal && calendar && (
         <>
           <AnimalHeader animal={animal} />
+          {isVeterinarian && String(animal.id) === id && (
+            <WeightMeasurementsCard key={animal.id} animalId={animal.id} />
+          )}
           {seesMedicalData && <AllergiesCard animalId={animal.id} canAdd={isVeterinarian} />}
           <Card className="gap-6">
             {seesMedicalData && <Tabs items={TABS} active={tab} onSelect={setTab} />}

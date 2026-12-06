@@ -6,6 +6,8 @@ import { TextareaField } from "../../components/ui/TextareaField";
 import { formatAllergy, type Allergy } from "../../lib/allergies";
 import type { MedicalRecord } from "../../lib/medicalRecords";
 import { useForm } from "../../lib/useForm";
+import { appendDoseToTherapy } from "../../lib/weightMeasurements";
+import { DoseCalculator } from "./DoseCalculator";
 
 const recordSchema = z.object({
   anamnesis: z.string().trim().min(1, "Anamneza je obvezna"),
@@ -16,12 +18,14 @@ const recordSchema = z.object({
 export type RecordValues = z.infer<typeof recordSchema>;
 
 export function RecordForm({
+  animalId,
   record,
   allergies,
   justSaved = false,
   onSave,
   onRequestClose,
 }: {
+  animalId: number;
   record: MedicalRecord | null;
   allergies: Allergy[];
   justSaved?: boolean;
@@ -33,7 +37,7 @@ export function RecordForm({
     diagnosis: record?.diagnosis ?? "",
     therapy: record?.therapy ?? "",
   };
-  const { field, formError, submitting, handleSubmit } = useForm(
+  const { field, formError, submitting, handleSubmit, setFieldValue } = useForm(
     recordSchema,
     initialValues,
     onSave,
@@ -60,6 +64,13 @@ export function RecordForm({
         </Note>
       )}
       <TextareaField label="Terapija (neobvezno)" rows={5} {...field("therapy")} />
+      <DoseCalculator
+        key={animalId}
+        animalId={animalId}
+        onInsert={(totalMg) =>
+          setFieldValue("therapy", (therapy) => appendDoseToTherapy(therapy, totalMg))
+        }
+      />
       <div className="flex flex-col items-end gap-2 border-t border-border pt-5">
         <div className="flex flex-wrap justify-end gap-3">
           <Btn type="submit" variant="secondary" icon={Save} disabled={submitting}>
