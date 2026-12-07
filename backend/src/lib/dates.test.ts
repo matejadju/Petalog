@@ -24,6 +24,17 @@ describe("addDays", () => {
   it("crosses month and year boundaries", () => {
     expect(addDays("2026-12-15", 30)).toBe("2027-01-14");
   });
+
+  it.each([
+    ["0099-12-15", 30, "0100-01-14"],
+    ["0001-12-31", 1, "0002-01-01"],
+    ["0004-02-28", 1, "0004-02-29"],
+    ["0100-02-28", 1, "0100-03-01"],
+    ["2026-04-30", 1, "2026-05-01"],
+    ["2024-03-01", -1, "2024-02-29"],
+  ])("moves %s by %i calendar days to %s", (date, days, expected) => {
+    expect(addDays(date, days)).toBe(expected);
+  });
 });
 
 describe("todayAtClinic", () => {

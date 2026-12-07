@@ -31,7 +31,7 @@ const update = vi.mocked(prisma.animal.update);
 const OWNER_ID = 4;
 const OTHER_OWNER_ID = 5;
 
-const noRecords = { medicalRecords: 0, vaccinations: 0, allergies: 0 };
+const noRecords = { medicalRecords: 0, vaccinations: 0, allergies: 0, weightMeasurements: 0 };
 
 const stored = {
   id: 1,
@@ -102,7 +102,7 @@ describe("listAnimals", () => {
     });
   });
 
-  it.each(["medicalRecords", "vaccinations", "allergies"])(
+  it.each(["medicalRecords", "vaccinations", "allergies", "weightMeasurements"])(
     "marks an animal with %s as not deletable",
     async (relation) => {
       findMany.mockResolvedValue([listed, { ...listed, _count: { ...noRecords, [relation]: 1 } }]);
@@ -216,9 +216,9 @@ describe("deleteAnimal", () => {
     expect(remove).toHaveBeenCalledWith({ where: { id: 1 } });
   });
 
-  it("does not delete an animal with records", async () => {
-    const vaccinated = { ...stored, _count: { ...noRecords, vaccinations: 1 } };
-    findUnique.mockResolvedValue(vaccinated);
+  it.each(["vaccinations", "weightMeasurements"])("does not delete an animal with %s", async (relation) => {
+    const animalWithRecords = { ...stored, _count: { ...noRecords, [relation]: 1 } };
+    findUnique.mockResolvedValue(animalWithRecords);
 
     await expect(deleteAnimal(1, OWNER_ID)).rejects.toMatchObject({ status: 409 });
     expect(remove).not.toHaveBeenCalled();

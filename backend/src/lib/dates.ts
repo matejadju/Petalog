@@ -27,9 +27,9 @@ export function addMonths(date: string, months: number): string {
 }
 
 export function addDays(date: string, days: number): string {
-  const [year, month, day] = date.split("-").map(Number);
-
-  return toIsoDate(new Date(Date.UTC(year, month - 1, day + days)));
+  const utcDate = new Date(`${date}T00:00:00.000Z`);
+  utcDate.setUTCDate(utcDate.getUTCDate() + days);
+  return toIsoDate(utcDate);
 }
 
 /** Completed years and months between two YYYY-MM-DD dates. */

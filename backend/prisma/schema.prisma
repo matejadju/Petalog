@@ -51,6 +51,7 @@ model User {
   medicalRecords   MedicalRecord[]
   recordAddenda    RecordAddendum[]
   vaccinations     Vaccination[]
+  weightMeasurements WeightMeasurement[]
 }
 
 model Animal {
@@ -68,8 +69,23 @@ model Animal {
   allergies      Allergy[]
   medicalRecords MedicalRecord[]
   vaccinations   Vaccination[]
+  weightMeasurements WeightMeasurement[]
 
   @@index([ownerId])
+}
+
+model WeightMeasurement {
+  id           Int      @id @default(autoincrement())
+  animalId     Int
+  recordedById Int
+  weightKg     Decimal  @db.Decimal(12, 2)
+  measuredOn   DateTime @db.Date
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  animal     Animal @relation(fields: [animalId], references: [id], onDelete: Restrict)
+  recordedBy User   @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([animalId, measuredOn, createdAt, id])
 }
 
 model Allergy {

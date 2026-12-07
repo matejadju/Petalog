@@ -17,6 +17,8 @@ import {
   vaccinationsRoutes,
 } from "./modules/vaccinations/vaccinations.routes.js";
 
+import { weightMeasurementsRoutes } from "./modules/weight-measurements/weight-measurements.routes.js";
+
 export const app = express();
 
 app.use(express.json());
@@ -29,6 +31,7 @@ app.use("/api/users", usersRoutes);
 app.use("/api/animals/:id", vaccinationsRoutes);
 app.use("/api/animals/:id", animalMedicalRecordsRoutes);
 app.use("/api/animals/:id", allergiesRoutes);
+app.use("/api/animals/:id", weightMeasurementsRoutes);
 app.use("/api/animals", animalsRoutes);
 app.use("/api/medical-records", medicalRecordsRoutes);
 app.use("/api/vaccinations", dueVaccinationsRoutes);

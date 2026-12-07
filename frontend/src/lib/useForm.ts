@@ -61,5 +61,9 @@ export function useForm<T extends Values>(
     };
   }
 
-  return { field, formError, submitting, handleSubmit };
+  function setFieldValue(name: keyof T & string, update: (value: string) => string) {
+    setValues((current) => ({ ...current, [name]: update(current[name]) }));
+  }
+
+  return { field, formError, submitting, handleSubmit, setFieldValue };
 }

@@ -18,13 +18,15 @@ const ANIMAL_NOT_FOUND_MESSAGE = "Žival ne obstaja";
 const NO_ACCESS_MESSAGE = "Nimate dostopa do te živali";
 
 const withRecordCounts = {
-  _count: { select: { medicalRecords: true, vaccinations: true, allergies: true } },
+  _count: {
+    select: { medicalRecords: true, vaccinations: true, allergies: true, weightMeasurements: true },
+  },
 } satisfies Prisma.AnimalInclude;
 
 type AnimalWithCounts = Prisma.AnimalGetPayload<{ include: typeof withRecordCounts }>;
 
 function hasRecords({ _count }: AnimalWithCounts) {
-  return _count.medicalRecords + _count.vaccinations + _count.allergies > 0;
+  return _count.medicalRecords + _count.vaccinations + _count.allergies + _count.weightMeasurements > 0;
 }
 
 function toAnimalResponse(animal: AnimalWithCounts) {

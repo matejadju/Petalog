@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent, type ReactNode, type SyntheticEvent } from "react";
+import { useEffect, useId, useRef, type MouseEvent, type ReactNode, type SyntheticEvent } from "react";
 
 export function Dialog({
   title,
@@ -10,6 +10,7 @@ export function Dialog({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     if (!ref.current?.open) {
@@ -32,12 +33,13 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
+      aria-labelledby={titleId}
       onCancel={handleCancel}
       onClick={handleClick}
       className="m-auto w-[calc(100%-2.5rem)] max-w-[520px] rounded-lg bg-card text-foreground shadow-dialog backdrop:bg-overlay"
     >
       <div className="flex flex-col gap-5 p-7">
-        <h2 className="font-display text-[22px] font-bold">{title}</h2>
+        <h2 id={titleId} className="font-display text-[22px] font-bold">{title}</h2>
         {children}
       </div>
     </dialog>
