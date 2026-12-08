@@ -64,3 +64,14 @@ command = "npx.cmd"
 args = ["-y", "@playwright/mcp@0.0.86", "--browser=msedge", "--headless", "--isolated"]
 startup_timeout_sec = 60
 tool_timeout_sec = 30
+
+
+# Keep writes disabled until the Codex approval prompt is verified with the mock API.
+[mcp_servers.petalog]
+command = "node"
+args = ["mcp-server/dist/index.js"]
+env_vars = ["PETALOG_API_URL", "PETALOG_MCP_EMAIL", "PETALOG_MCP_PASSWORD", "PETALOG_DEMO_ANIMAL_ID"]
+disabled_tools = ["petalog_record_weight"]
+
+[mcp_servers.petalog.tools.petalog_record_weight]
+approval_mode = "prompt"
