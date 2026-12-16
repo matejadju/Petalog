@@ -164,13 +164,92 @@ jobs:
           path: backend/coverage/
           if-no-files-found: error
   
+  # Both workflow triggers run E2E so deploy checks the actual main commit.
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/package-lock.json
+
+      - name: Prepare backend for the isolated test server
+        working-directory: backend
+        run: |
+          npm ci
+          npx --no-install prisma generate
+          npm run build
+
+      - name: Install frontend and matching Chromium
+        working-directory: frontend
+        run: |
+          npm ci
+          npx --no-install playwright install --with-deps chromium
+
+      # globalSetup starts and stops its own loopback-only tmpfs container.
+      - name: Prepare PostgreSQL image and check database guards
+        working-directory: frontend
+        run: |
+          docker pull postgres:16
+          npm run test:e2e:check -- --guards-only
+
+      - name: Run and verify E1–E5
+        id: playwright
+        working-directory: frontend
+        run: npm run test:e2e -- --reporter=list,./e2e/ci-reporter.ts 'e[1-5]-.*\.spec\.ts$'
+
+      - name: Require a Playwright report
+        if: always()
+        run: |
+          report=frontend/e2e/artifacts/summary.json
+          if [[ ! -s "$report" ]]; then
+            mkdir -p "$(dirname "$report")"
+            echo '{"status":"failed","phase":"no-report","reason":"Playwright report unavailable"}' > "$report"
+            exit 1
+          fi
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: frontend/e2e/artifacts/summary.json
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload videos of failed tests
+        if: always() && steps.playwright.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-videos-${{ github.run_id }}-${{ github.run_attempt }}
+          path: frontend/e2e/artifacts/results/**/*.webm
+          retention-days: 7
+          if-no-files-found: warn
+          compression-level: 0
+
   deploy:
     name: deploy
     runs-on: ubuntu-latest
 
-    needs: [lint, build, test]
+    needs: [lint, build, test, e2e]
 
     if: >-
+      success() &&
+      needs.e2e.result == 'success' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main'
 
