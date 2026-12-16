@@ -1,22 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { openPatient } from "./helpers";
 
 test("E5 – dodajanje cepljenja in pregled naslednjega roka", async ({ page }) => {
-  const password = process.env.PETALOG_E2E_PASSWORD;
-  if (!password) throw new Error("Missing isolated E2E account password");
-
-  await page.goto("/login");
-  const login = page.locator("form");
-  await login.getByLabel("E-pošta").fill("vet@example.test");
-  await login.getByLabel("Geslo").fill(password);
-  await login.getByRole("button", { name: "Prijava" }).click();
-  await expect(page).toHaveURL("/veterinarian");
-
-  const main = page.getByRole("main");
-  await main.getByRole("searchbox", { name: "Iskanje pacienta" }).fill("Pika");
-  await main.getByRole("link", { name: /Pika · Pes/ }).click();
-  await expect(page).toHaveURL(/\/animals\/\d+$/);
-  const patient = main.getByText("Pika", { exact: true });
-  await expect(patient).toBeVisible();
+  const { main, patient } = await openPatient(page, "Pika");
 
   // The timeline filter has the same name as the calendar button and uses aria-pressed.
   const calendar = main

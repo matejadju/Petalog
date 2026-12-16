@@ -1,15 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { loginAs } from "./helpers";
 
 test("E3 – iskanje živali in pregled alergij", async ({ page }) => {
-  const password = process.env.PETALOG_E2E_PASSWORD;
-  if (!password) throw new Error("Missing isolated E2E account password");
-
-  await page.goto("/login");
-  const login = page.locator("form");
-  await login.getByLabel("E-pošta").fill("owner@example.test");
-  await login.getByLabel("Geslo").fill(password);
-  await login.getByRole("button", { name: "Prijava" }).click();
-  await expect(page).toHaveURL("/owner");
+  await loginAs(page, "owner");
 
   const main = page.getByRole("main");
   const search = main.getByRole("searchbox", { name: "Išči po imenu" });

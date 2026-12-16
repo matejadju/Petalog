@@ -1,16 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { loginAs } from "./helpers";
 
 test("E2 – dodajanje živali in odpiranje kartona", async ({ page }) => {
-  const password = process.env.PETALOG_E2E_PASSWORD;
-  if (!password) throw new Error("Missing isolated E2E account password");
   const name = `Bela ${randomUUID()}`;
-
-  await page.goto("/login");
-  const login = page.locator("form");
-  await login.getByLabel("E-pošta").fill("empty@example.test");
-  await login.getByLabel("Geslo").fill(password);
-  await login.getByRole("button", { name: "Prijava" }).click();
+  await loginAs(page, "empty");
   await expect(page.getByRole("heading", { name: "Dodajte svojo prvo žival" })).toBeVisible();
 
   await page.getByRole("button", { name: "Dodaj žival" }).click();

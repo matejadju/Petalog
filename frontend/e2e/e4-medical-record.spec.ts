@@ -1,20 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { openPatient } from "./helpers";
 
 test("E4 – ustvarjanje, urejanje in zaključevanje zdravstvenega zapisa", async ({ page }) => {
-  const password = process.env.PETALOG_E2E_PASSWORD;
-  if (!password) throw new Error("Missing isolated E2E account password");
-
-  await page.goto("/login");
-  const login = page.locator("form");
-  await login.getByLabel("E-pošta").fill("vet@example.test");
-  await login.getByLabel("Geslo").fill(password);
-  await login.getByRole("button", { name: "Prijava" }).click();
-  await expect(page).toHaveURL("/veterinarian");
-
-  const main = page.getByRole("main");
-  await main.getByRole("searchbox", { name: "Iskanje pacienta" }).fill("Reks");
-  await main.getByRole("link", { name: /Reks · Pes/ }).click();
-  await expect(main.getByText("Reks", { exact: true })).toBeVisible();
+  const { main } = await openPatient(page, "Reks");
   const animalUrl = page.url();
   await main.getByRole("button", { name: "Nov zapis" }).click();
   await expect(page).toHaveURL(`${animalUrl}/medical-records/new`);

@@ -16,7 +16,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - &setup-node
+        name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -49,14 +50,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: |
-            frontend/package-lock.json
-            backend/package-lock.json
+      - *setup-node
 
       - name: Install frontend dependencies
         run: npm ci
@@ -91,7 +85,6 @@ jobs:
           name: backend-dist
           path: backend/dist/
           if-no-files-found: error
-      
 
       - name: Prepare production package
         run: |
@@ -121,14 +114,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: |
-            frontend/package-lock.json
-            backend/package-lock.json
+      - *setup-node
 
       - name: Install frontend dependencies
         run: npm ci
@@ -163,7 +149,7 @@ jobs:
           name: backend-coverage
           path: backend/coverage/
           if-no-files-found: error
-  
+
   # Both workflow triggers run E2E so deploy checks the actual main commit.
   e2e:
     name: e2e
@@ -178,14 +164,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: |
-            frontend/package-lock.json
-            backend/package-lock.json
+      - *setup-node
 
       - name: Prepare backend for the isolated test server
         working-directory: backend
@@ -279,5 +258,3 @@ jobs:
         with:
           app-name: ${{ vars.AZURE_WEBAPP_NAME }}
           package: deployment/release.zip
-
-

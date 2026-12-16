@@ -18,5 +18,5 @@ export default tseslint.config(
       },
     },
   },
-  tseslint.configs.recommended
+  tseslint.configs.recommended,
 );

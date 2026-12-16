@@ -16,7 +16,7 @@ Vsaka vrstica je samostojen test v Chromiumu. Izhodišče so [uporabniške zgodb
 | --- | --- | --- |
 | E1 · US-01 | Nov lastnik se registrira, po potrebi odjavi in se prijavi z istim računom. | Odpre se lastnikova plošča. Po osvežitvi ostane prijavljen in vidi poziv za prvo žival. |
 | E2 · US-03 | Lastnik brez živali doda psičko Belo, osveži ploščo in prek kartice odpre karton. | Vidi eno kartico in karton z istim ID, imenom ter vrsto živali. |
-| E3 · US-08, US-06 | Lastnik z Belo, Luno in Lunkom išče `  UN  `, preveri dva zadetka in odpre Lunin karton z vnaprej vneseno alergijo. | Vidi Lunino alergijo in nima možnosti dodajanja zdravstvenega zapisa. Po vrnitvi in čiščenju iskanja vidi vse tri živali. |
+| E3 · US-08, US-06 | Lastnik z Belo, Luno in Lunkom išče `"  UN  "` (po dva presledka na obeh straneh, brez narekovajev), preveri dva zadetka in odpre Lunin karton z vnaprej vneseno alergijo. | Vidi Lunino alergijo in nima možnosti dodajanja zdravstvenega zapisa. Po vrnitvi in čiščenju iskanja vidi vse tri živali. |
 | E4 · US-07, US-05 | Veterinar poišče pacienta, odpre »Nov zapis«, vnese anamnezo in diagnozo, shrani osnutek, ga dopolni, shrani in potrdi zaključek. | Ob ponovnem odprtju zapisa s časovnice vidi dopolnjeno diagnozo in zaklenjen zapis brez urejanja osnutka. |
 | E5 · US-04 | Veterinar odpre karton psa, izbere Cepljenja, doda cepivo z intervalom 12 mesecev in datumom 15. 3. 2025 ter znova odpre zavihek. | Koledar prikazuje izbrano cepivo, datum 15. 3. 2025 in izračunani naslednji rok 15. 3. 2026. |
 

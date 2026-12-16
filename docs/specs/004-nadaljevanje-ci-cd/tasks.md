@@ -61,7 +61,10 @@ Polje označimo šele po preverjanju rezultata. Dokaze zbiramo ob ustreznem krit
 - [ ] Preveri skupnega prednika in seznam sprememb na PR z več commiti, preimenovanjem in izbrisom.
 - [x] Dodaj ločen PR workflow in konfiguracijo v10.2.0. Statično preveri sintakso YAML in JSON, devet identifikatorjev ter ujemanje obeh seznamov z `ENABLE_LINTERS`.
 - [x] Nastavi prag JSCPD za prvo novo kopijo s 50 žetoni in 5 vrsticami ter celovit pregled s Semgrep in Trivy. Dokumentiraj tveganje zaklenjenih različic Vite v načrtu.
-- [ ] Na PR #6 preveri dejanske zagone, obseg sprememb, izključitve, vse tri zaklepe npm, poročila in artefakt ob neuspehu. Potrdi dostop do registra pravil in baze Trivy.
+- [x] Po prvem zagonu na PR #6 popravi oblikovanje konfiguracije ESLint, zapis iskalnega niza E3 za MD038 in prazne vrstice YAML. Preveri enakost razčlenjenega workflowa pred spremembo in po njej.
+- [x] Predelaj štiri nove klone iz poročila JSCPD. Nastavitev Node.js deli med opravili z uporabo sidra YAML, prijavo med E2–E5 s funkcijo `loginAs` ter odpiranje kartona med E4 in E5 s funkcijo `openPatient`.
+- [ ] Ponovi MegaLinter na PR #6. Potrdi odpravo napak oblikovanja in vseh štirih novih klonov med prvotnimi 15. Ponovno izvedi E1–E5 po spremembi pomočnikov. Lokalno je potrjeno le odkrivanje vseh petih testov.
+- [ ] Na PR #6 preveri obseg sprememb, izključitve, vse tri zaklepe npm, poročila in artefakt ob neuspehu. Potrdi dostop do registra pravil in baze Trivy.
 - [ ] Ločeno odpravi ranljive odvisnosti, ponovi `npm audit` in primerjaj varnostna poročila osnove in glave za K3. Trenutno lahko tudi stara ugotovitev blokira preverjanje.
 - [ ] Preizkusi oblikovanje TSX, kopijo iz nespremenjene datoteke in kontrolno ugotovitev Trivy. Primerjaj rezultate z osnovo brez sprememb projektnih odvisnosti za namen demonstracije.
 - [x] A1 – dodaj pravilo za prazen `catch`. Preveri tudi komentar v praznem bloku in veljavno obravnavo napake.
