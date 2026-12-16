@@ -43,3 +43,4 @@ pgdata/
 docker-compose.override.yml
 
 .playwright-mcp/
+/backend/node-compile-cache/
