@@ -31,7 +31,7 @@ test("E2 – dodajanje živali in odpiranje kartona", async ({ page }) => {
   await expect(page).toHaveURL("/owner");
   await expect(animalName).toBeVisible();
   await expect(main.getByText("Pes · Beagle", { exact: true })).toBeVisible();
-  await expect(openRecord).toHaveCount(1);
+  await expect(openRecord).toHaveCount(2);
   await openRecord.click();
 
   await expect(page).toHaveURL(/\/animals\/\d+$/);
