@@ -40,20 +40,24 @@ Ob običajnem koncu ali napaki priprave po pridobitvi ID skripta ustavi le svoj 
 
 ## 3. Analiza sprememb (K3–K4)
 
-Pridobimo zgodovino za skupnega prednika osnovnega in izvornega SHA. Z `git diff --name-status -z -M BASE...HEAD` obdelamo tudi presledke, obe poti preimenovanj in izbrise. Pregledujemo vsebino glave PR. Napake pri pridobivanju zgodovine ne pretvorimo v prazen seznam.
+Ločen workflow `MegaLinter` za PR v `main` bere glavo PR in celotno zgodovino brez shranjenih poverilnic. Pred analizo zahteva skupnega prednika z `origin/main`. Žeton ima samo `contents: read`. Ni objave komentarjev ali popravkov. Za preprečitev združitve mora skrbnik nastaviti obvezen status `megalinter`. Odvisnosti Azure ostanejo enake.
 
-Predlagani seznam za `ENABLE_LINTERS` je `TYPESCRIPT_PRETTIER,COPYPASTE_JSCPD,REPOSITORY_SEMGREP,REPOSITORY_TRIVY`. Pred uvedbo preverimo identifikatorje v pripeti izdaji in dejansko izvajanje na TS ter TSX. Prettier uporablja projektna pravila, ESLint že teče v `lint`. Izključimo odvisnosti, gradnje, pokritost, generirane odjemalce in poročila. Samodejni popravki in potiski so izključeni.
+Dva zagona [MegaLinter v10.2.0](https://github.com/oxsecurity/megalinter/releases/tag/v10.2.0) izbereta podmnožici `ENABLE_LINTERS` iz `.mega-linter.yml`. Poročila JSON in besedilna poročila hranimo sedem dni, tudi ob neuspehu. Artefakti lahko vsebujejo odlomke kode in so namenjeni pregledu v Actions.
 
-| Analiza | Obseg in predlagan prag neuspeha |
+| Analiza | Obseg in prag neuspeha |
 | --- | --- |
-| Prettier | Spremenjene izvorne datoteke, vsaka napaka oblikovanja. |
-| JSCPD | Nova kopija vsaj 50 žetonov in 5 vrstic z vsaj enim odsekom v spremembi. Primerjamo tudi z nespremenjeno kodo. |
-| Semgrep | Nova ugotovitev ravni ERROR ali kršitev obveznega pravila A1–A3. |
-| Trivy | Nova ranljivost odvisnosti ali napačna nastavitev ravni HIGH oziroma CRITICAL. Spremembe zaklepnih datotek so vključene. |
+| Spremenjene datoteke | `VALIDATE_ALL_CODEBASE=false` za JAVASCRIPT_PRETTIER, TYPESCRIPT_PRETTIER, JSON_JSONLINT, YAML_YAMLLINT, MARKDOWN_MARKDOWNLINT in ACTION_ACTIONLINT. Napaka blokira preverjanje. ESLint ostane v obstoječem opravilu. |
+| COPYPASTE_JSCPD | Celoten projekt proti `origin/main`. Že ena nova kopija z vsaj 50 žetoni in 5 vrsticami povzroči neuspeh. Izločimo gradnje, odvisnosti, generirano kodo, poročila, zaklepne datoteke in prozo Markdown. |
+| REPOSITORY_SEMGREP | Projektna analiza s pravili p/javascript, p/typescript, p/nodejs in p/owasp-top-ten. Ugotovitev ali napaka analize povzroči neuspeh. |
+| REPOSITORY_TRIVY | Pregled ranljivosti in napačnih nastavitev po celotnem projektu, vključno z zaklepi frontend, backend in mcp-server ter razvojnimi odvisnostmi. Vse resnosti, tudi brez popravka, izhodna koda 1 ob ugotovitvi. |
 
-Za datotečne analizatorje uporabimo `VALIDATE_ALL_CODEBASE=false` in osnovo PR. Za analizatorje celotnega repozitorija primerjamo strojna poročila osnove in glave z enakimi pravili ter isto različico baze ranljivosti. Uporabimo stabilne oznake ugotovitev, pri ranljivostih tudi paket in manifest. Pri podvajanju primerjamo vsebino odsekov. Če je potrebno, izvedemo ločen celovit prehod teh analizatorjev. Ločimo ugotovitve od napak izvajanja. Manjkajoče zahtevano poročilo ali nedelujoč analizator povzroči neuspeh.
+Prva iteracija pri Semgrep in Trivy blokira tudi stare ugotovitve. Za dokončanje K3 še potrebujemo ločeno primerjavo osnove in glave z enakimi pravili in bazo ranljivosti. Stare ugotovitve morajo ostati vidne. Pri JSCPD preverimo zlasti skupne korake prijave v E4 in E5. Če analiza potrdi kopijo, v ločeni spremembi izločimo skupne korake v pomočnika.
 
-### Pravila Semgrep za TypeScript in TSX
+Ločena sanacija odvisnosti po [GHSA-p4f5-76q4-ffq7](https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7) naj posodobi frontend Vite 7.3.7 na popravljeno različico vsaj 7.3.8 in backend Vite 8.3.5 na vsaj 8.3.7 z Rolldown vsaj 1.2.17. Preverimo združljivost z Vitest, obnovimo zaklepe ter ponovimo teste, Trivy in `npm audit` v vseh treh projektih. Lokalni register npm je bil nedosegljiv, zato seznam ni popoln.
+
+### Pravila A1–A3 z razčlenjevalnikom TypeScript
+
+Iz korena zaženemo `node --test frontend/scripts/agent-checks.test.mjs` in `node frontend/scripts/agent-checks.mjs origin/main`. Drugi ukaz uporabi `git diff -M --name-only -z` od skupnega prednika do HEAD, izpusti izbrisane datoteke in pregleda trenutne poti JS/TS. Brez argumenta pregleda vse sledene izvorne datoteke. Izhod JSON vsebuje oznako, pot in vrstico, brez izvorne kode.
 
 | ID | Zaznava | Kontrolni primer brez kršitve |
 | --- | --- | --- |

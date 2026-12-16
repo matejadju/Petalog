@@ -1,0 +1,71 @@
+name: MegaLinter
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  megalinter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check comparison base and prepare reports
+        id: prepare
+        run: |
+          git merge-base HEAD origin/main
+          mkdir -p megalinter-reports/{changed,repository,agent}
+
+      - name: Check changed files
+        uses: oxsecurity/megalinter@v10.2.0
+        env:
+          ENABLE_LINTERS: JAVASCRIPT_PRETTIER,TYPESCRIPT_PRETTIER,JSON_JSONLINT,YAML_YAMLLINT,MARKDOWN_MARKDOWNLINT,ACTION_ACTIONLINT
+          VALIDATE_ALL_CODEBASE: "false"
+          REPORT_OUTPUT_FOLDER: /github/workspace/megalinter-reports/changed
+
+      - name: Scan repository including unchanged dependencies
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        uses: oxsecurity/megalinter@v10.2.0
+        env:
+          ENABLE_LINTERS: COPYPASTE_JSCPD,REPOSITORY_SEMGREP,REPOSITORY_TRIVY
+          VALIDATE_ALL_CODEBASE: "true"
+          REPORT_OUTPUT_FOLDER: /github/workspace/megalinter-reports/repository
+
+      - uses: actions/setup-node@v4
+        id: node
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        with:
+          node-version: 22
+
+      - name: Check agent patterns in changed source files
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -eo pipefail
+          npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
+          node --test frontend/scripts/agent-checks.test.mjs | tee megalinter-reports/agent/tests.txt
+          node frontend/scripts/agent-checks.mjs origin/main | tee megalinter-reports/agent/findings.json
+
+      - name: Require JSON reports
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        run: |
+          for report in megalinter-reports/{changed,repository}/mega-linter-report.json megalinter-reports/agent/findings.json; do
+            jq -e 'type == "object" and length > 0' "$report" > /dev/null
+          done
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: megalinter-${{ github.run_id }}-${{ github.run_attempt }}
+          path: megalinter-reports/
+          if-no-files-found: error
+          retention-days: 7

@@ -49,19 +49,24 @@ Polje označimo šele po preverjanju rezultata. Dokaze zbiramo ob ustreznem krit
 - [x] Dodaj `e2e` za PR in potiske v `main` z Node.js 22, PostgreSQL 16 in Chromiumom iz zaklenjene različice Playwrighta. Preveri sintakso YAML in odvisnost `deploy` od uspešnega `e2e`.
 - [x] Lokalno preveri poročevalnik s kontrolnimi primeri. Pet uspehov vrne 0. Preskok, manjkajoč test, napaka, podvojen ali napačen ID in pričakovan neuspeh vrnejo 1. Napaka Dockerja pred testi ustvari poročilo `before-tests`.
 - [x] Pripravi objavo povzetka JSON tudi ob napaki in videov WebM ob neuspehu. Preveri pogoje obeh korakov, ločena imena po zagonu in poskusu ter sedemdnevno hrambo v YAML.
-- [ ] Na GitHub Actions preveri zagon ob PR in potisku v `main`, pripravljenost storitev na Ubuntuju in pet uspešnih izidov. Potrdi, da neuspeh E2E prepreči namestitev in PR nikoli ne sproži namestitve.
+- [x] Preveri zagon ob PR v `main`. Uporabnik je na PR #6 potrdil uspeh opravil `lint`, `build`, `test` in `e2e`.
+- [ ] Na GitHub Actions preveri še potisk v `main`. Potrdi, da neuspeh E2E prepreči namestitev in PR nikoli ne sproži namestitve.
 - [ ] Na GitHub Actions prenesi povzetek JSON po uspehu in po napaki ter preveri vsebino obeh poročil. Ob ponovitvi preveri ločeni imeni artefaktov.
-- [ ] V poskusni veji začasno spremeni pričakovanje. Preveri rdeč status in predvajanje videa. Po popravku potrdi pet uspehov brez videa.
+- [x] Na začasnem PR #8 je uporabnik potrdil neuspeh E2E, shranjevanje videa in komentar bota.
+- [ ] Preveri še predvajanje videa in pet uspehov brez videa po popravku.
 - [ ] Na GitHub Actions preveri še nedosegljivo storitev, manjkajoč test in preskok. Vsak primer mora povzročiti neuspeh opravila.
 
 ## Faza 4 – MegaLinter in agentne napake (K3–K4)
 
 - [ ] Preveri skupnega prednika in seznam sprememb na PR z več commiti, preimenovanjem in izbrisom.
-- [ ] Nastavi `ENABLE_LINTERS` po načrtu. V poročilu preveri dejanske zagone Prettier, JSCPD, Semgrep in Trivy ter izključitve generiranih datotek.
+- [x] Dodaj ločen PR workflow in konfiguracijo v10.2.0. Statično preveri sintakso YAML in JSON, devet identifikatorjev ter ujemanje obeh seznamov z `ENABLE_LINTERS`.
+- [x] Nastavi prag JSCPD za prvo novo kopijo s 50 žetoni in 5 vrsticami ter celovit pregled s Semgrep in Trivy. Dokumentiraj tveganje zaklenjenih različic Vite v načrtu.
+- [ ] Na PR #6 preveri dejanske zagone, obseg sprememb, izključitve, vse tri zaklepe npm, poročila in artefakt ob neuspehu. Potrdi dostop do registra pravil in baze Trivy.
+- [ ] Ločeno odpravi ranljive odvisnosti, ponovi `npm audit` in primerjaj varnostna poročila osnove in glave za K3. Trenutno lahko tudi stara ugotovitev blokira preverjanje.
 - [ ] Preizkusi oblikovanje TSX, kopijo iz nespremenjene datoteke in kontrolno ugotovitev Trivy. Primerjaj rezultate z osnovo brez sprememb projektnih odvisnosti za namen demonstracije.
-- [ ] A1 – dodaj pravilo za prazen `catch`. Preveri tudi komentar v praznem bloku in veljavno obravnavo napake.
-- [ ] A2 – dodaj pravilo za nedokončano funkcijo. Preveri razliko med nadomestkom in domensko napako.
-- [ ] A3 – pokrij preskoke, izključni izbor in oznake nedokončanih testov v Vitest in Playwright. Preveri tudi aktivne teste.
+- [x] A1 – dodaj pravilo za prazen `catch`. Preveri tudi komentar v praznem bloku in veljavno obravnavo napake.
+- [x] A2 – dodaj pravilo za nedokončano funkcijo. Preveri razliko med nadomestkom in domensko napako.
+- [x] A3 – pokrij preskoke, izključni izbor in oznake nedokončanih testov v Vitest in Playwright. Preveri tudi aktivne teste.
 - [ ] Za vsako pravilo shrani pozitiven in negativen rezultat z oznako in lokacijo. Dokaži, da dokumentacija in stara nepovezana ugotovitev ne blokirata PR.
 - [ ] Preveri neuspeh ob manjkajočem poročilu, napaki analizatorja in novi ugotovitvi nad pragom.
 
@@ -82,8 +87,11 @@ Polje označimo šele po preverjanju rezultata. Dokaze zbiramo ob ustreznem krit
 ## Faza 7 – Povzetek in preprečevanje združitve (K8–K9)
 
 - [ ] Uvedi zbirni status in preveri vse kombinacije uspeha, napake, preklica ter dovoljenega in nepričakovanega preskoka.
-- [ ] Pripravi ločeno objavo z najmanjšimi pravicami. Preveri izvor zagona, povezavo s PR in veljavnost vhodnega poročila.
-- [ ] Preizkusi prvi komentar, neuspeh, ponovitev, nov SHA in zapozneli zaključek starega zagona. Preveri števce, povezave in en sam aktualen komentar.
+- [x] Pripravi ločeno objavo E2E ob zaključku `Petalog CI/CD` z `workflow_run`. Preveri sintakso, omejene pravice, povezavo s PR in obliko poročila `summary.json`.
+- [x] Lokalno z nadomestnim GitHub API preveri izdelavo in posodobitev komentarja bota, uspeh in neuspeh, zastarel SHA, pozni zagon, PR iz forka in zavrnitev neveljavnih podatkov. Preveri prikaz vseh petih vrstic, trajanj in napake priprave.
+- [ ] Po uvedbi objavljalnika na privzeti veji na odprtem PR #6 ponovi `Petalog CI/CD` z možnostjo `Re-run all jobs`. Preveri objavo enega komentarja, povezave na izvedbo in artefakte ter posodobitev istega komentarja ob ponovitvi. Če je PR #6 že zaprt, uporabi nov preizkusni PR v `main`.
+- [ ] Na GitHubu preveri še neuspešen test, napako priprave, nov SHA in zapozneli zaključek starega zagona. Preveri rdeč status E2E in en sam aktualen komentar.
+- [ ] V poznejši fazi razširi povzetek E2E na preostala preverjanja iz K8.
 - [ ] Na dovoljenem poskusnem PR iz forka preveri ločitev pravic. Preizkusi zavrnitev neveljavnega poročila in vidnost napake pri objavi.
 - [ ] Po potrditvi skrbnika nastavi zahtevane statuse za `main`. Na poskusnem PR dokumentiraj blokado in njeno odpravo po popravku brez dejanske združitve.
 - [ ] Potrdi, da PR ne izvaja `deploy` in da pogoji obstoječega produkcijskega poteka ostanejo nespremenjeni.

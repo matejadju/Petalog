@@ -1,0 +1,17 @@
+# Include application tests and automation. Only skip generated output and caches.
+.git/
+node_modules/
+.prisma/
+backend/generated/prisma/
+backend/src/generated/prisma/
+backend/prisma/generated/
+*.generated.*
+dist/
+build/
+coverage/
+.vite/
+node-compile-cache/
+frontend/e2e/artifacts/
+playwright-report/
+test-results/
+megalinter-reports/
