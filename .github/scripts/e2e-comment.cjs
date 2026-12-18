@@ -87,6 +87,7 @@ function validate(report) {
 
 function render(run, job, report, artifacts, repo) {
   const phase = validate(report);
+  const attempt = job.run_attempt ?? run.run_attempt;
   const started = job.steps?.find((step) => step.name === "Run and verify E1–E5");
   const setupFailed =
     phase === "before-tests" ||
@@ -109,6 +110,7 @@ function render(run, job, report, artifacts, repo) {
     `Commit \`${run.head_sha.slice(0, 12)}\` · Poskus ${run.run_attempt}`,
     "",
   ];
+  if (attempt !== run.run_attempt) lines.push(`E2E opravljeno v poskusu ${attempt}.`, "");
   if (setupFailed) lines.push("Priprava okolja se ni uspešno zaključila. Testi se niso začeli.");
   else if (!valid)
     lines.push("Poročilo manjka ali ni veljavno. Posameznih izidov ni mogoče potrditi.");
@@ -120,7 +122,10 @@ function render(run, job, report, artifacts, repo) {
     const time = item && item.durationMs !== undefined ? `${item.durationMs} ms` : "—";
     lines.push(`| ${id} – ${title} | ${status} | ${time} |`);
   }
-  const links = [`[Izvedba](${url}/attempts/${run.run_attempt})`, `[Artefakti](${url}#artifacts)`];
+  const links = [
+    `[Izvedba](${url}/attempts/${attempt})`,
+    `[Artefakti](${url}#artifacts)`,
+  ];
   for (const [label, artifact] of artifacts) {
     if (artifact) links.push(`[${label}](${url}/artifacts/${artifact.id})`);
   }
@@ -161,19 +166,34 @@ async function publish(github, context, core) {
   if (run.pull_requests?.length && !run.pull_requests.some((pr) => pr.number === number)) return;
 
   const runParams = { ...repo, run_id: run.id };
-  const jobs = await github.paginate(actions.listJobsForWorkflowRunAttempt, {
+  const jobs = await github.paginate(actions.listJobsForWorkflowRun, {
     ...runParams,
-    attempt_number: run.run_attempt,
+    filter: "all",
     per_page: 100,
   });
   const e2e = jobs.filter((job) => job.name === "e2e");
-  if (e2e.length !== 1) return core.notice("No unique E2E job for this attempt.");
+  if (
+    e2e.some(
+      (job) =>
+        job.run_id !== run.id ||
+        job.head_sha !== run.head_sha ||
+        !Number.isSafeInteger(job.run_attempt) ||
+        job.run_attempt < 1,
+    )
+  )
+    return core.notice("Could not verify E2E job attempt.");
+  // Partial reruns can retain an E2E job from an earlier workflow attempt.
+  const eligible = e2e.filter((job) => job.run_attempt <= run.run_attempt);
+  const attempt = Math.max(0, ...eligible.map((job) => job.run_attempt));
+  const latest = eligible.filter((job) => job.run_attempt === attempt);
+  if (latest.length !== 1) return core.notice("No unique E2E job for this attempt.");
+  const [job] = latest;
   const files = await github.paginate(actions.listWorkflowRunArtifacts, {
     ...runParams,
     per_page: 100,
   });
   const artifact = (type) =>
-    files.find((file) => !file.expired && file.name === `e2e-${type}-${run.id}-${run.run_attempt}`);
+    files.find((file) => !file.expired && file.name === `e2e-${type}-${run.id}-${attempt}`);
   const summary = artifact("report");
   let report;
   if (summary && summary.size_in_bytes <= 65536) {
@@ -217,7 +237,7 @@ async function publish(github, context, core) {
     return;
   const body = render(
     run,
-    e2e[0],
+    job,
     report,
     [
       ["Poročilo JSON", summary],
@@ -227,7 +247,14 @@ async function publish(github, context, core) {
   );
   if (previous) await issues.updateComment({ ...repo, comment_id: previous.id, body });
   else await issues.createComment({ ...repo, issue_number: number, body });
-  if (validate(report) === "invalid") core.setFailed("Missing or invalid E2E summary.");
+  if (validate(report) === "invalid") {
+    const source = `run ${run.id} attempt ${attempt}`;
+    core.setFailed(
+      summary
+        ? `Invalid E2E summary for ${source} (artifact ${summary.id}).`
+        : `Missing E2E summary artifact for ${source}.`,
+    );
+  }
 }
 
 module.exports = { publish, render, validate, readSummary };
