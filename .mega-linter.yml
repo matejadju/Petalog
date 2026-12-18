@@ -31,7 +31,8 @@ ADDITIONAL_EXCLUDED_DIRECTORIES:
   - playwright-report
   - test-results
   - megalinter-reports
-FILTER_REGEX_EXCLUDE: '(^|/)(frontend/e2e/artifacts|backend/(src/)?generated/prisma|backend/prisma/generated)(/|$)|\.generated\.[cm]?[jt]sx?$'
+FILTER_REGEX_EXCLUDE: "(^|/)(frontend/e2e/artifacts|backend/(src/)?generated/prisma|\
+  backend/prisma/generated)(/|$)|\\.generated\\.[cm]?[jt]sx?$"
 
 # ESLint already runs with the two projects' own flat configs in the lint job.
 JAVASCRIPT_DEFAULT_STYLE: prettier

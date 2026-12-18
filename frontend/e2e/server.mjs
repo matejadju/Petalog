@@ -124,10 +124,14 @@ try {
   });
   await vite.listen();
   stage = "health";
+  // Both readiness checks stay on the test-only loopback listener, including on redirects.
   const base = "http://127.0.0.1:15173";
-  const health = await fetch(base + "/api/health", { signal: AbortSignal.timeout(5000) });
+  const health = await fetch(base + "/api/health", {
+    redirect: "error",
+    signal: AbortSignal.timeout(5000),
+  });
   if (!health.ok || (await health.json()).database !== "ok") throw new Error();
-  const page = await fetch(base, { signal: AbortSignal.timeout(5000) });
+  const page = await fetch(base, { redirect: "error", signal: AbortSignal.timeout(5000) });
   if (!page.ok || !(await page.text()).includes('id="root"')) throw new Error();
   process.send("ready");
 } catch (error) {

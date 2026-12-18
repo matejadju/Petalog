@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
@@ -25,21 +25,22 @@ jobs:
           mkdir -p megalinter-reports/{changed,repository,agent}
 
       - name: Check changed files
-        uses: oxsecurity/megalinter@v10.2.0
+        uses: oxsecurity/megalinter@f2fe8c1cba37091848df3e524066c8c23ef353ed
         env:
-          ENABLE_LINTERS: JAVASCRIPT_PRETTIER,TYPESCRIPT_PRETTIER,JSON_JSONLINT,YAML_YAMLLINT,MARKDOWN_MARKDOWNLINT,ACTION_ACTIONLINT
+          ENABLE_LINTERS: "JAVASCRIPT_PRETTIER,TYPESCRIPT_PRETTIER,JSON_JSONLINT,\
+            YAML_YAMLLINT,MARKDOWN_MARKDOWNLINT,ACTION_ACTIONLINT"
           VALIDATE_ALL_CODEBASE: "false"
           REPORT_OUTPUT_FOLDER: /github/workspace/megalinter-reports/changed
 
       - name: Scan repository including unchanged dependencies
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        uses: oxsecurity/megalinter@v10.2.0
+        uses: oxsecurity/megalinter@f2fe8c1cba37091848df3e524066c8c23ef353ed
         env:
           ENABLE_LINTERS: COPYPASTE_JSCPD,REPOSITORY_SEMGREP,REPOSITORY_TRIVY
           VALIDATE_ALL_CODEBASE: "true"
           REPORT_OUTPUT_FOLDER: /github/workspace/megalinter-reports/repository
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         id: node
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         with:
@@ -57,13 +58,14 @@ jobs:
       - name: Require JSON reports
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         run: |
-          for report in megalinter-reports/{changed,repository}/mega-linter-report.json megalinter-reports/agent/findings.json; do
+          for report in megalinter-reports/{changed,repository}/mega-linter-report.json \
+            megalinter-reports/agent/findings.json; do
             jq -e 'type == "object" and length > 0' "$report" > /dev/null
           done
 
       - name: Upload reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: megalinter-${{ github.run_id }}-${{ github.run_attempt }}
           path: megalinter-reports/

@@ -20,17 +20,18 @@ jobs:
       contents: read
       pull-requests: write
     concurrency:
-      group: petalog-e2e-comment-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+      group: "petalog-e2e-comment-${{ github.event.workflow_run.head_repository.id }}-\
+        ${{ github.event.workflow_run.head_branch }}"
       cancel-in-progress: false
     steps:
       # On workflow_run, github.sha belongs to the default branch. Never check out the PR.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
           sparse-checkout: .github/scripts
 
-      - uses: actions/github-script@v8
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         with:
           script: |
             const { publish } = require('./.github/scripts/e2e-comment.cjs')
