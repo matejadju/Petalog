@@ -8,7 +8,6 @@ ENABLE_LINTERS:
   - ACTION_ACTIONLINT
   - COPYPASTE_JSCPD
   - REPOSITORY_SEMGREP
-  - REPOSITORY_TRIVY
 
 APPLY_FIXES: none
 DISABLE_ERRORS: false
@@ -64,18 +63,4 @@ REPOSITORY_SEMGREP_ARGUMENTS:
   - --disable-version-check
   - --strict
 
-# v10.2.0 runs trivy fs --scanners vuln,misconfig --exit-code 1 .
-# Keep all severities, unfixed findings and all three npm lockfiles.
-REPOSITORY_TRIVY_CLI_LINT_MODE: project
-REPOSITORY_TRIVY_ARGUMENTS:
-  - --include-dev-deps
-  - --skip-dirs
-  - frontend/e2e/artifacts
-  - --skip-dirs
-  - backend/generated/prisma
-  - --skip-dirs
-  - backend/src/generated/prisma
-  - --skip-dirs
-  - backend/prisma/generated
-  - --skip-files
-  - "**/*.generated.*"
+# The MegaLinter workflow runs Trivy directly for both PR commits.

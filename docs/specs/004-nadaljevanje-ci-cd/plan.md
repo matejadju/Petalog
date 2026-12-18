@@ -49,11 +49,41 @@ Dva zagona [MegaLinter v10.2.0](https://github.com/oxsecurity/megalinter/release
 | Spremenjene datoteke | `VALIDATE_ALL_CODEBASE=false` za JAVASCRIPT_PRETTIER, TYPESCRIPT_PRETTIER, JSON_JSONLINT, YAML_YAMLLINT, MARKDOWN_MARKDOWNLINT in ACTION_ACTIONLINT. Napaka blokira preverjanje. ESLint ostane v obstoječem opravilu. |
 | COPYPASTE_JSCPD | Celoten projekt proti `origin/main`. Že ena nova kopija z vsaj 50 žetoni in 5 vrsticami povzroči neuspeh. Izločimo gradnje, odvisnosti, generirano kodo, poročila, zaklepne datoteke in prozo Markdown. |
 | REPOSITORY_SEMGREP | Projektna analiza s pravili p/javascript, p/typescript, p/nodejs in p/owasp-top-ten. Ugotovitev ali napaka analize povzroči neuspeh. |
-| REPOSITORY_TRIVY | Pregled ranljivosti in napačnih nastavitev po celotnem projektu, vključno z zaklepi frontend, backend in mcp-server ter razvojnimi odvisnostmi. Vse resnosti, tudi brez popravka, izhodna koda 1 ob ugotovitvi. |
+| Trivy | Ločena koraka workflowa primerjata ranljivosti in preverita napačne nastavitve po celotnem projektu, vključno z vsemi tremi zaklepi in razvojnimi odvisnostmi. Pregled zajema vse resnosti in ranljivosti brez popravka. |
 
-Prva iteracija pri Semgrep in Trivy blokira tudi stare ugotovitve. Za dokončanje K3 še potrebujemo ločeno primerjavo osnove in glave z enakimi pravili in bazo ranljivosti. Stare ugotovitve morajo ostati vidne. Pri JSCPD preverimo zlasti skupne korake prijave v E4 in E5. Če analiza potrdi kopijo, v ločeni spremembi izločimo skupne korake v pomočnika.
+Semgrep še vedno blokira tudi stare ugotovitve. Pri JSCPD preverimo zlasti skupne korake prijave v E4 in E5. Če analiza potrdi kopijo, v ločeni spremembi izločimo skupne korake v pomočnika.
 
 Ločena sanacija odvisnosti po [GHSA-p4f5-76q4-ffq7](https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7) naj posodobi frontend Vite 7.3.7 na popravljeno različico vsaj 7.3.8 in backend Vite 8.3.5 na vsaj 8.3.7 z Rolldown vsaj 1.2.17. Preverimo združljivost z Vitest, obnovimo zaklepe ter ponovimo teste, Trivy in `npm audit` v vseh treh projektih. Lokalni register npm je bil nedosegljiv, zato seznam ni popoln.
+
+Tehnični dolg Prisma obsega dve preostali ranljivosti v točnih različicah v
+`@prisma/config@6.19.3`:
+
+- `deepmerge-ts@7.1.5` lahko pri združevanju cikličnih objektov izčrpa sklad.
+  Popravek je v 8.0.0. Prisma dinamično uvozi `deepmerge` in ga preda
+  nalagalniku konfiguracije `c12` kot funkcijo za združevanje.
+  [GHSA-ggr8-5vv4-36mx](https://github.com/advisories/GHSA-ggr8-5vv4-36mx)
+- `effect@3.21.0` ima ranljivost ReDoS v `Schema.TemplateLiteral`. Popravek
+  je v 3.22.1. Prisma uporablja CommonJS izvoza `effect` in
+  `effect/Function` za validacijo konfiguracije in obdelavo rezultatov.
+  [GHSA-7589-6fvf-x4pw](https://github.com/Effect-TS/effect/security/advisories/GHSA-7589-6fvf-x4pw)
+
+Ciljna prepisovanja različic v `@prisma/config` zahtevajo preizkus izvozov
+in nalaganja konfiguracije z Node.js 20 in 22 ter čisto namestitev,
+`prisma generate`, `prisma validate` in migracije nad izolirano E2E bazo.
+Dokler združljivost ni potrjena, ohranimo Prisma 6.19.3 in obe ugotovitvi v poročilu.
+
+Workflow pregleda točen osnovni SHA iz dogodka PR na `main` in točen SHA
+glave. Oba pregleda uporabita Trivy 0.77.0, en prenos zbirke ranljivosti
+in ista pravila. Med pregledoma je posodabljanje zbirke onemogočeno.
+Ugotovitve ujemamo po poti, paketu, nameščeni različici in ID-ju ranljivosti.
+Artefakt MegaLinter v mapi `trivy/` vsebuje oba polna izvida JSON,
+`comparison.json`, SHA-ja commitov, različico Trivyja in kontrolne vsote zbirke.
+
+Preverjanje ne uspe ob novi ranljivosti, višji resnosti, neuspešnem ali
+nepopolnem pregledu ali napačni nastavitvi v stanju PR. Primerjava ločeno
+izpiše obstoječe in odpravljene ranljivosti. Uspešen status potrjuje
+odsotnost novih ali poslabšanih ranljivosti po tej primerjavi. Obstoječi
+ranljivosti Prisma ostaneta vidni, dokler ju ne odpravimo.
 
 ### Pravila A1–A3 z razčlenjevalnikom TypeScript
 
