@@ -108,6 +108,18 @@ test("setup failure, invalid report and unknown fields cannot inject text", () =
   }
 });
 
+test("summary accepts fractional total duration with integer case durations", () => {
+  const durations = [1595, 1155, 839, 2524, 1989];
+  const summary = {
+    ...report,
+    durationMs: 21463.959,
+    cases: report.cases.map((item, index) => ({ ...item, durationMs: durations[index] })),
+  };
+  assert.equal(validate(summary), "tests");
+  summary.cases[0].durationMs = 1595.5;
+  assert.equal(validate(summary), "invalid");
+});
+
 test("archive must contain only a bounded summary.json", () => {
   assert.deepEqual(readSummary(archive(report)), report);
   assert.throws(() => readSummary(archive(report, "../summary.json")));
@@ -115,7 +127,7 @@ test("archive must contain only a bounded summary.json", () => {
   assert.throws(() => readSummary(Buffer.from("not a zip")));
 });
 
-test("fork fallback, create, update on failure, ignore stale and unrelated runs", async () => {
+test("publishing an E2E summary for a rerun", async (t) => {
   const pr = {
     number: 6,
     state: "open",
@@ -123,20 +135,46 @@ test("fork fallback, create, update on failure, ignore stale and unrelated runs"
     head: { ref: run.head_branch, sha: run.head_sha, repo: { id: 2 } },
   };
   const context = { repo, payload: { workflow_run: run, repository: run.repository } };
-  const job = { name: "e2e", conclusion: "success" };
+  const firstJob = {
+    name: "e2e",
+    conclusion: "success",
+    run_id: run.id,
+    head_sha: run.head_sha,
+    run_attempt: 1,
+  };
+  const job = { ...firstJob, run_attempt: 2 };
+  const jobs = [job, firstJob];
   const comments = [
     { user: { login: "someone", type: "User" }, body: "<!-- petalog-ci-summary -->" },
   ];
   const writes = [];
+  const failures = [];
+  const downloads = [];
+  const warnings = [];
+  const artifacts = [
+    { name: "e2e-report-100-1", id: 11, size_in_bytes: 512 },
+    { name: "e2e-report-100-2", id: 12, size_in_bytes: 512 },
+  ];
   const data = structuredClone(report);
+  let download = () => ({ data: archive(data) });
   const github = {
     paginate: async (method, params) => method(params),
     rest: {
       actions: {
-        getWorkflowRun: async () => ({ data: run }),
-        listJobsForWorkflowRunAttempt: () => [job],
-        listWorkflowRunArtifacts: () => [{ name: "e2e-report-100-2", id: 12, size_in_bytes: 512 }],
-        downloadArtifact: () => ({ data: archive(data) }),
+        getWorkflowRun: async () => ({ data: context.payload.workflow_run }),
+        listJobsForWorkflowRun: ({ run_id, filter }) => {
+          assert.equal(run_id, 100);
+          assert.equal(filter, "all");
+          return jobs;
+        },
+        listWorkflowRunArtifacts: ({ run_id }) => {
+          assert.equal(run_id, 100);
+          return artifacts;
+        },
+        downloadArtifact: ({ artifact_id }) => {
+          downloads.push(artifact_id);
+          return download();
+        },
       },
       pulls: { list: () => [pr], get: () => ({ data: pr }) },
       issues: {
@@ -146,10 +184,53 @@ test("fork fallback, create, update on failure, ignore stale and unrelated runs"
       },
     },
   };
-  const publishRun = () => publish(github, context, { notice: () => {} });
+  const publishRun = () =>
+    publish(github, context, {
+      notice: () => {},
+      warning: (message) => warnings.push(message),
+      setFailed: (message) => failures.push(message),
+    });
+
+  const currentArtifact = artifacts[1];
+  for (const [label, workflowAttempt, artifactId, jobAttempt] of [
+    ["first run", 1, 11, 1],
+    ["full rerun", 2, 12, 2],
+    ["partial rerun with no new E2E job or artifact", 4, 11, 1],
+  ]) {
+    await t.test(`selects the E2E artifact for a ${label}`, async () => {
+      context.payload.workflow_run = { ...run, run_attempt: workflowAttempt };
+      if (workflowAttempt === 4) {
+        jobs.shift();
+        artifacts.pop();
+      }
+      download = () => ({ data: Buffer.alloc(65537) });
+      await publishRun();
+      assert.deepEqual(downloads.splice(0), [artifactId]);
+      assert.deepEqual(failures.splice(0), [
+        `Invalid E2E summary for run 100 attempt ${jobAttempt} (artifact ${artifactId}).`,
+      ]);
+      assert.deepEqual(warnings.splice(0), ["Could not read the E2E summary."]);
+      assert.match(writes.pop().body, new RegExp(`/attempts/${jobAttempt}\\)`));
+    });
+  }
+  jobs.unshift(job);
+  context.payload.workflow_run = run;
+  await t.test("reports a missing current artifact even when the previous attempt has one", async () => {
+    await publishRun();
+    assert.deepEqual(downloads, []);
+    assert.deepEqual(failures, ["Missing E2E summary artifact for run 100 attempt 2."]);
+    artifacts.push(currentArtifact);
+    writes.length = 0;
+    failures.length = 0;
+  });
+
+  download = () => ({ data: archive(data) });
+  context.payload.workflow_run = { ...run, run_attempt: 4 };
   await publishRun();
   assert.equal(writes[0].issue_number, 6);
   assert.match(writes[0].body, /5\/5/);
+  assert.match(writes[0].body, /<!-- run 7 attempt 4 -->/);
+  assert.match(writes[0].body, /runs\/100\/attempts\/2/);
   comments.push({
     id: 9,
     user: { login: "github-actions[bot]", type: "Bot" },
@@ -172,4 +253,7 @@ test("fork fallback, create, update on failure, ignore stale and unrelated runs"
   context.payload.workflow_run = { ...run, event: "push" };
   await publishRun();
   assert.equal(writes.length, 2);
+  assert.deepEqual(downloads.slice(0, 2), [12, 12]);
+  assert.deepEqual(failures, []);
+  assert.deepEqual(warnings, []);
 });
