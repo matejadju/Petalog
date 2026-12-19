@@ -122,10 +122,7 @@ function render(run, job, report, artifacts, repo) {
     const time = item && item.durationMs !== undefined ? `${item.durationMs} ms` : "—";
     lines.push(`| ${id} – ${title} | ${status} | ${time} |`);
   }
-  const links = [
-    `[Izvedba](${url}/attempts/${attempt})`,
-    `[Artefakti](${url}#artifacts)`,
-  ];
+  const links = [`[Izvedba](${url}/attempts/${attempt})`, `[Artefakti](${url}#artifacts)`];
   for (const [label, artifact] of artifacts) {
     if (artifact) links.push(`[${label}](${url}/artifacts/${artifact.id})`);
   }
