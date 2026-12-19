@@ -1,0 +1,54 @@
+name: Petalog PR summaries
+
+on:
+  workflow_run:
+    workflows: ["Petalog CI/CD", "MegaLinter"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  comment:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.repository.id == github.event.repository.id &&
+      (
+        github.event.workflow_run.path == '.github/workflows/ci-cd.yml' ||
+        github.event.workflow_run.path == '.github/workflows/megalinter.yml'
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    concurrency:
+      group: "petalog-pr-comment-${{ github.event.workflow_run.workflow_id }}-\
+        ${{ github.event.workflow_run.head_repository.id }}-\
+        ${{ github.event.workflow_run.head_branch }}"
+      cancel-in-progress: false
+
+    steps:
+      # Always check out trusted default-branch code.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            try {
+              const path = context.payload.workflow_run.path
+
+              if (path === '.github/workflows/ci-cd.yml') {
+                const { publish } = require('./.github/scripts/e2e-comment.cjs')
+                await publish(github, context, core)
+              } else if (path === '.github/workflows/megalinter.yml') {
+                const { publish } = require('./.github/scripts/megalinter-comment.cjs')
+                await publish(github, context, core)
+              }
+            } catch {
+              core.setFailed('PR report comment could not be published.')
+            }

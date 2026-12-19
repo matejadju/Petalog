@@ -94,7 +94,9 @@ Polje označimo šele po preverjanju rezultata. Dokaze zbiramo ob ustreznem krit
 - [x] Lokalno z nadomestnim GitHub API preveri izdelavo in posodobitev komentarja bota, uspeh in neuspeh, zastarel SHA, pozni zagon, PR iz forka in zavrnitev neveljavnih podatkov. Preveri prikaz vseh petih vrstic, trajanj in napake priprave.
 - [ ] Po uvedbi objavljalnika na privzeti veji na odprtem PR #6 ponovi `Petalog CI/CD` z možnostjo `Re-run all jobs`. Preveri objavo enega komentarja, povezave na izvedbo in artefakte ter posodobitev istega komentarja ob ponovitvi. Če je PR #6 že zaprt, uporabi nov preizkusni PR v `main`.
 - [ ] Na GitHubu preveri še neuspešen test, napako priprave, nov SHA in zapozneli zaključek starega zagona. Preveri rdeč status E2E in en sam aktualen komentar.
-- [ ] V poznejši fazi razširi povzetek E2E na preostala preverjanja iz K8.
+- [x] Dodaj ločen objavljalnik MegaLinter ob zaključku workflowa. Povzetek prikaže devet preverjanj, tri agentna pravila in števce Trivy. Skupni status izhaja iz GitHubovega zaključka izvornega workflowa.
+- [x] Z nadomestnim GitHub API preveri uspeh, neuspeh, delni in celotni ponovni zagon, manjkajoč ali neveljaven artefakt ter varno oblikovanje povzetka.
+- [ ] V ločenem PR-ju v `main` uvedi workflow `megalinter-comment.yml`, objavljalnik, deljeni modul in pripadajoče teste. Nato na še odprtem PR #6 ponovno zaženi opravilo MegaLinter na trenutnem SHA-ju. Preveri vseh dvanajst vrstic, števce, povezave in posodobitev istega komentarja ob ponovitvi. Na dovoljenem poskusnem PR potrdi, da objava po neuspehu ne spremeni izvornega statusa.
 - [ ] Na dovoljenem poskusnem PR iz forka preveri ločitev pravic. Preizkusi zavrnitev neveljavnega poročila in vidnost napake pri objavi.
 - [ ] Po potrditvi skrbnika nastavi zahtevane statuse za `main`. Na poskusnem PR dokumentiraj blokado in njeno odpravo po popravku brez dejanske združitve.
 - [ ] Potrdi, da PR ne izvaja `deploy` in da pogoji obstoječega produkcijskega poteka ostanejo nespremenjeni.
