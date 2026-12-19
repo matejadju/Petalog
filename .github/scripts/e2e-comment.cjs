@@ -220,7 +220,8 @@ async function publish(github, context, core) {
       comment.user.type === "Bot" &&
       comment.body?.startsWith(marker),
   );
-  const order = previous?.body.match(/<!-- run (\d+) attempt (\d+) -->/);
+  const orderPattern = new RegExp("<!-- run (\\d+) attempt (\\d+) -->");
+  const order = previous ? previous.body.match(orderPattern) : undefined;
   if (
     order &&
     (+order[1] > run.run_number || (+order[1] === run.run_number && +order[2] > run.run_attempt))
