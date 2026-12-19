@@ -1,0 +1,154 @@
+name: MegaLinter
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  megalinter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check comparison base and prepare reports
+        id: prepare
+        run: |
+          git merge-base HEAD origin/main
+          mkdir -p megalinter-reports/{changed,repository,agent,trivy}
+
+      - name: Check changed files
+        uses: oxsecurity/megalinter@f2fe8c1cba37091848df3e524066c8c23ef353ed
+        env:
+          ENABLE_LINTERS: "JAVASCRIPT_PRETTIER,TYPESCRIPT_PRETTIER,JSON_JSONLINT,\
+            YAML_YAMLLINT,MARKDOWN_MARKDOWNLINT,ACTION_ACTIONLINT"
+          VALIDATE_ALL_CODEBASE: "false"
+          REPORT_OUTPUT_FOLDER: /github/workspace/megalinter-reports/changed
+
+      - name: Check repository for duplication and Semgrep findings
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        uses: oxsecurity/megalinter@f2fe8c1cba37091848df3e524066c8c23ef353ed
+        env:
+          ENABLE_LINTERS: COPYPASTE_JSCPD,REPOSITORY_SEMGREP
+          VALIDATE_ALL_CODEBASE: "true"
+          REPORT_OUTPUT_FOLDER: /github/workspace/megalinter-reports/repository
+
+      - name: Require complete Semgrep results
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        shell: bash
+        run: |
+          node - megalinter-reports/repository/semgrep.json <<'NODE'
+          const { readFileSync } = require("node:fs");
+          const report = JSON.parse(readFileSync(process.argv[2], "utf8"));
+          const empty = (items) => Array.isArray(items) && items.length === 0;
+          if (
+            !empty(report?.results) ||
+            !empty(report.errors) ||
+            !Array.isArray(report.paths?.scanned) ||
+            report.paths.scanned.length === 0 ||
+            (Object.hasOwn(report, "skipped_rules") && !empty(report.skipped_rules))
+          ) {
+            console.error("Semgrep reported findings, scan errors, or incomplete results. See semgrep.json.");
+            process.exitCode = 1;
+          }
+          NODE
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+        id: node
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        with:
+          node-version: 22
+
+      - name: Scan base and PR with Trivy
+        id: trivy
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          scan_root="$(mktemp -d "$RUNNER_TEMP/trivy.XXXXXX")"
+          reports="$GITHUB_WORKSPACE/megalinter-reports/trivy"
+          git worktree add --detach "$scan_root/base" "$BASE_SHA"
+          git worktree add --detach "$scan_root/head" "$HEAD_SHA"
+          test "$(git -C "$scan_root/base" rev-parse HEAD)" = "$BASE_SHA"
+          test "$(git -C "$scan_root/head" rev-parse HEAD)" = "$HEAD_SHA"
+
+          release=https://github.com/aquasecurity/trivy/releases/download/v0.77.0
+          curl --fail --silent --show-error --location \
+            "$release/trivy_0.77.0_Linux-64bit.tar.gz" -o "$scan_root/trivy.tar.gz"
+          (
+            cd "$scan_root"
+            echo 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tar.gz' \
+              | sha256sum --check
+            tar -xzf trivy.tar.gz trivy
+          )
+          trivy="$scan_root/trivy"
+          printf '{}\n' > "$scan_root/trivy.yaml"
+          options=(--config "$scan_root/trivy.yaml" --cache-dir "$scan_root/cache")
+          "$trivy" "${options[@]}" fs --download-db-only --skip-version-check
+          sha256sum "$scan_root/cache/db/trivy.db" "$scan_root/cache/db/metadata.json" \
+            > "$reports/database.sha256"
+          "$trivy" "${options[@]}" --version > "$reports/version.txt"
+          jq -n --arg base "$BASE_SHA" --arg head "$HEAD_SHA" \
+            '{base: $base, head: $head}' > "$reports/commits.json"
+
+          failed=0
+          for side in base head; do
+            if ! (cd "$scan_root/$side" && "$trivy" "${options[@]}" fs \
+              --scanners vuln,misconfig --include-dev-deps --list-all-pkgs \
+              --include-non-failures \
+              --exit-code 0 --format json --output "$reports/$side.json" \
+              --offline-scan --skip-db-update --skip-java-db-update --skip-check-update \
+              --skip-version-check --ignorefile /dev/null \
+              --skip-dirs frontend/e2e/artifacts,backend/generated/prisma \
+              --skip-dirs backend/src/generated/prisma,backend/prisma/generated \
+              --skip-files '**/*.generated.*' .); then
+              failed=1
+            fi
+            sha256sum --check "$reports/database.sha256"
+          done
+          exit "$failed"
+
+      - name: Compare Trivy reports
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p megalinter-reports/trivy
+          node .github/scripts/trivy-compare.cjs megalinter-reports/trivy "${{ steps.trivy.outcome }}"
+
+      - name: Test Trivy comparison
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
+        run: node --test .github/scripts/trivy-compare.test.cjs
+
+      - name: Check agent patterns in changed source files
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -eo pipefail
+          npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
+          node --test frontend/scripts/agent-checks.test.mjs | tee megalinter-reports/agent/tests.txt
+          node frontend/scripts/agent-checks.mjs origin/main | tee megalinter-reports/agent/findings.json
+
+      - name: Require JSON reports
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        run: |
+          for report in megalinter-reports/{changed,repository}/mega-linter-report.json \
+            megalinter-reports/agent/findings.json; do
+            jq -e 'type == "object" and length > 0' "$report" > /dev/null
+          done
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: megalinter-${{ github.run_id }}-${{ github.run_attempt }}
+          path: megalinter-reports/
+          if-no-files-found: error
+          retention-days: 7

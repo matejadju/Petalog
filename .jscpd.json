@@ -1,0 +1,21 @@
+{
+  "ignore": [
+    "**/.git/**",
+    "**/node_modules/**",
+    "**/.prisma/**",
+    "**/generated/prisma/**",
+    "**/prisma/generated/**",
+    "**/*.generated.*",
+    "**/dist/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/.vite/**",
+    "**/node-compile-cache/**",
+    "**/e2e/artifacts/**",
+    "**/playwright-report/**",
+    "**/test-results/**",
+    "**/megalinter-reports/**",
+    "**/package-lock.json",
+    "**/*.md"
+  ]
+}
