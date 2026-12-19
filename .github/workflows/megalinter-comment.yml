@@ -1,0 +1,42 @@
+name: MegaLinter PR summary
+
+on:
+  workflow_run:
+    workflows: ["MegaLinter"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  comment:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/megalinter.yml' &&
+      github.event.workflow_run.repository.id == github.event.repository.id
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    concurrency:
+      group: "petalog-megalinter-comment-${{ github.event.workflow_run.head_repository.id }}-\
+        ${{ github.event.workflow_run.head_branch }}"
+      cancel-in-progress: false
+    steps:
+      # On workflow_run, github.sha belongs to the default branch.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const { publish } = require('./.github/scripts/megalinter-comment.cjs')
+            try {
+              await publish(github, context, core)
+            } catch {
+              core.setFailed('MegaLinter comment could not be published.')
+            }
