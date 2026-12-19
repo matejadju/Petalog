@@ -1,4 +1,5 @@
 const { execFileSync } = require("node:child_process");
+const { findPublication, writePublication } = require("./pr-report-comment.cjs");
 
 const marker = "<!-- petalog-ci-summary -->";
 const tests = [
@@ -122,10 +123,7 @@ function render(run, job, report, artifacts, repo) {
     const time = item && item.durationMs !== undefined ? `${item.durationMs} ms` : "—";
     lines.push(`| ${id} – ${title} | ${status} | ${time} |`);
   }
-  const links = [
-    `[Izvedba](${url}/attempts/${attempt})`,
-    `[Artefakti](${url}#artifacts)`,
-  ];
+  const links = [`[Izvedba](${url}/attempts/${attempt})`, `[Artefakti](${url}#artifacts)`];
   for (const [label, artifact] of artifacts) {
     if (artifact) links.push(`[${label}](${url}/artifacts/${artifact.id})`);
   }
@@ -133,61 +131,16 @@ function render(run, job, report, artifacts, repo) {
 }
 
 async function publish(github, context, core) {
-  const run = context.payload.workflow_run;
-  const repo = context.repo;
-  const { actions, pulls, issues } = github.rest;
-  if (
-    run.event !== "pull_request" ||
-    run.path !== ".github/workflows/ci-cd.yml" ||
-    run.repository.id !== context.payload.repository.id ||
-    !run.head_repository ||
-    !/^[a-f0-9]{40}$/.test(run.head_sha)
-  )
-    return;
-
-  // Fork runs can have an empty pull_requests array. Never take the PR number from an artifact.
-  const matches = (pr) =>
-    pr.state === "open" &&
-    pr.base.ref === "main" &&
-    pr.base.repo.id === run.repository.id &&
-    pr.head.repo?.id === run.head_repository.id &&
-    pr.head.ref === run.head_branch &&
-    pr.head.sha === run.head_sha;
-  const candidates = await github.paginate(pulls.list, {
-    ...repo,
-    state: "open",
-    base: "main",
-    head: `${run.head_repository.owner.login}:${run.head_branch}`,
-    per_page: 100,
-  });
-  const targets = candidates.filter(matches);
-  if (targets.length !== 1) return core.notice("No unique current PR for this run.");
-  const number = targets[0].number;
-  if (run.pull_requests?.length && !run.pull_requests.some((pr) => pr.number === number)) return;
-
-  const runParams = { ...repo, run_id: run.id };
-  const jobs = await github.paginate(actions.listJobsForWorkflowRun, {
-    ...runParams,
-    filter: "all",
-    per_page: 100,
-  });
-  const e2e = jobs.filter((job) => job.name === "e2e");
-  if (
-    e2e.some(
-      (job) =>
-        job.run_id !== run.id ||
-        job.head_sha !== run.head_sha ||
-        !Number.isSafeInteger(job.run_attempt) ||
-        job.run_attempt < 1,
-    )
-  )
-    return core.notice("Could not verify E2E job attempt.");
-  // Partial reruns can retain an E2E job from an earlier workflow attempt.
-  const eligible = e2e.filter((job) => job.run_attempt <= run.run_attempt);
-  const attempt = Math.max(0, ...eligible.map((job) => job.run_attempt));
-  const latest = eligible.filter((job) => job.run_attempt === attempt);
-  if (latest.length !== 1) return core.notice("No unique E2E job for this attempt.");
-  const [job] = latest;
+  const publication = await findPublication(
+    github,
+    context,
+    core,
+    ".github/workflows/ci-cd.yml",
+    "e2e",
+  );
+  if (!publication) return;
+  const { run, repo, runParams, job, attempt } = publication;
+  const { actions } = github.rest;
   const files = await github.paginate(actions.listWorkflowRunArtifacts, {
     ...runParams,
     per_page: 100,
@@ -209,32 +162,6 @@ async function publish(github, context, core) {
     }
   }
 
-  const comments = await github.paginate(issues.listComments, {
-    ...repo,
-    issue_number: number,
-    per_page: 100,
-  });
-  const previous = comments.find(
-    (comment) =>
-      comment.user?.login === "github-actions[bot]" &&
-      comment.user.type === "Bot" &&
-      comment.body?.startsWith(marker),
-  );
-  const order = previous?.body.match(/<!-- run (\d+) attempt (\d+) -->/);
-  if (
-    order &&
-    (+order[1] > run.run_number || (+order[1] === run.run_number && +order[2] > run.run_attempt))
-  )
-    return;
-
-  const current = await actions.getWorkflowRun(runParams);
-  if (
-    current.data.path !== run.path ||
-    current.data.head_sha !== run.head_sha ||
-    current.data.run_attempt !== run.run_attempt ||
-    !matches((await pulls.get({ ...repo, pull_number: number })).data)
-  )
-    return;
   const body = render(
     run,
     job,
@@ -245,8 +172,7 @@ async function publish(github, context, core) {
     ],
     repo,
   );
-  if (previous) await issues.updateComment({ ...repo, comment_id: previous.id, body });
-  else await issues.createComment({ ...repo, issue_number: number, body });
+  if (!(await writePublication(github, publication, marker, body))) return;
   if (validate(report) === "invalid") {
     const source = `run ${run.id} attempt ${attempt}`;
     core.setFailed(
