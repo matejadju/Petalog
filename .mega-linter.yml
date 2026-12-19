@@ -62,5 +62,8 @@ REPOSITORY_SEMGREP_ARGUMENTS:
   - --metrics=off
   - --disable-version-check
   - --strict
+  # Keep the text output for MegaLinter and retain Semgrep's structured errors.
+  - --json-output
+  - megalinter-reports/repository/semgrep.json
 
 # The MegaLinter workflow runs Trivy directly for both PR commits.

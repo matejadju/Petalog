@@ -40,6 +40,26 @@ jobs:
           VALIDATE_ALL_CODEBASE: "true"
           REPORT_OUTPUT_FOLDER: /github/workspace/megalinter-reports/repository
 
+      - name: Require complete Semgrep results
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        shell: bash
+        run: |
+          node - megalinter-reports/repository/semgrep.json <<'NODE'
+          const { readFileSync } = require("node:fs");
+          const report = JSON.parse(readFileSync(process.argv[2], "utf8"));
+          const empty = (items) => Array.isArray(items) && items.length === 0;
+          if (
+            !empty(report?.results) ||
+            !empty(report.errors) ||
+            !Array.isArray(report.paths?.scanned) ||
+            report.paths.scanned.length === 0 ||
+            (Object.hasOwn(report, "skipped_rules") && !empty(report.skipped_rules))
+          ) {
+            console.error("Semgrep reported findings, scan errors, or incomplete results. See semgrep.json.");
+            process.exitCode = 1;
+          }
+          NODE
+
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         id: node
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
