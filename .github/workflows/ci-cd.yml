@@ -183,13 +183,22 @@ jobs:
         working-directory: frontend
         run: |
           image=public.ecr.aws/docker/library/postgres:16
-          if ! docker pull "$image"; then
-            echo "::error::E2E infrastructure setup failed while pulling PostgreSQL 16" \
-              "from Amazon ECR Public. Playwright has not started."
-            exit 1
+
+          if docker pull "$image"; then
+            docker tag "$image" postgres:16
+            echo "PostgreSQL image obtained from Amazon ECR Public."
+          else
+            echo "::warning::Amazon ECR Public unavailable. Trying Docker Hub."
+
+            if ! docker pull docker.io/library/postgres:16; then
+              echo "::error::E2E infrastructure setup failed: both registries unavailable."
+              exit 1
+            fi
+
+            echo "PostgreSQL image obtained from Docker Hub."
           fi
+
           # globalSetup starts this local tag with --pull=never.
-          docker tag "$image" postgres:16
           npm run test:e2e:check -- --guards-only
 
       - name: Run and verify E1–E5
