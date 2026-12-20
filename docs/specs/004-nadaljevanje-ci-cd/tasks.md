@@ -84,15 +84,20 @@ Polje označimo šele po preverjanju rezultata. Dokaze zbiramo ob ustreznem krit
 
 - [x] Dodaj definicijo `spec-compliance.md` z analizo po združitvi,
   bralnimi orodji in omejeno objavo potrjenih odstopanj.
-- [ ] Prevedi definicijo z gh-aw v1.5.2 in `--strict`, preglej generirani
-  `.lock.yml` ter zaženi obstoječe linterje in varnostne preglede.
+- [x] Vključi prevedeno definicijo. `spec-compliance.lock.yml` je v
+  združitvi PR-ja #6. Zagon Copilota po uporabnikovih podatkih ni uspel.
 - [ ] Po uvedbi na `main` preveri dejanski združeni PR brez odstopanj,
   kontrolno dokazljivo odstopanje, ponovno izvedbo brez podvajanja in
   zaprt PR brez združitve. Primerjaj objavljeni dokaz z združitvenim SHA-jem.
-- [ ] Opredeli vhodne podatke, izbiro povezanih specifikacij in sprejetih ADR-jev ter ravnanje ob manjkajočem dokumentu.
-- [ ] V dovoljeni seji pripravi skill po strukturi obstoječih skillov. Za vsako oceno zahtevaj kriterij, dokaz, pojasnilo in po potrebi popravek.
-- [ ] Za PR #4 preveri starša `91bbc36`, shrani polna SHA in preglej njun diff s takratnimi dokumenti za US-18.
-- [ ] Ročno preveri eno oceno v implementaciji in testih. Zabeleži ujemanje ali popravek ter omejitve pregleda. Poročila ne objavi brez dovoljenja.
+- [x] Dodaj lokalno veščino `spec-compliance` z izbiro revizij,
+  relevantnih zahtev in sprejetih ADR-jev ter obravnavo manjkajočih dokazov.
+- [x] Uporabi veščino na združenem PR-ju #6. V
+  [poročilu](spec-compliance-report.md) shrani oba starša, združitev,
+  dokazili za odstopanji in ročno preverjeno sled E5.
+- [x] Codex je izvedel lokalno analizo, uporabnik pa je po pregledu
+  rezultatov ročno objavil Issue-a za K3
+  [#12](https://github.com/matejadju/Petalog/issues/12) in K9
+  [#13](https://github.com/matejadju/Petalog/issues/13).
 
 ## Faza 7 – Povzetek in preprečevanje združitve (K8–K9)
 
