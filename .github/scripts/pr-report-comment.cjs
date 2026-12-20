@@ -100,4 +100,44 @@ async function writePublication(github, publication, marker, body) {
   return true;
 }
 
-module.exports = { findPublication, writePublication };
+async function publishArchive(github, context, core, options) {
+  const { workflow, workflowPath, job, prefix, archiveLimit, marker, render, decode } = options;
+  const run = context.payload.workflow_run;
+  if (run?.name !== workflow || run.status !== "completed") return;
+  const publication = await findPublication(github, context, core, workflowPath, job);
+  if (!publication) return;
+  if (publication.job.status !== "completed") return;
+  const { repo, runParams, attempt } = publication;
+  const { actions } = github.rest;
+  const files = await github.paginate(actions.listWorkflowRunArtifacts, {
+    ...runParams,
+    per_page: 100,
+  });
+  const candidates = files.filter((file) => file.name === `${prefix}-${run.id}-${attempt}`);
+  const candidate = candidates.length === 1 ? candidates[0] : undefined;
+  const artifact =
+    candidate?.expired === false && Number.isSafeInteger(candidate.id) && candidate.id > 0
+      ? candidate
+      : undefined;
+  let reports = {};
+  if (
+    artifact &&
+    Number.isSafeInteger(artifact.size_in_bytes) &&
+    artifact.size_in_bytes > 0 &&
+    artifact.size_in_bytes <= archiveLimit
+  ) {
+    try {
+      const { data } = await actions.downloadArtifact({
+        ...repo,
+        artifact_id: artifact.id,
+        archive_format: "zip",
+      });
+      reports = decode(data);
+    } catch {
+      core.warning(`Could not read the ${workflow} report.`);
+    }
+  }
+  await writePublication(github, publication, marker, render(publication, reports, artifact));
+}
+
+module.exports = { findPublication, writePublication, publishArchive };
