@@ -173,9 +173,22 @@ potrjeno odstopanje in ponovitev iste izvedbe. Preverimo ujemanje SHA-ja
 in dokaza ter odsotnost podvojenih Issue-ov. Nedostopen ali skrajšan
 diff in nedostopna dokumentacija pustita oceno nepreverjeno.
 
-Po odobritvi pisanja v zaščiteno mapo predlagamo `.agents/skills/check-spec-compliance/SKILL.md`. Obstoječa skilla za dodajanje API in pisanje testov ostaneta nespremenjena. Novi skill samo bere diff, zgodbo, specifikacijo, načrt, naloge, sprejete ADR-je in teste. Za vsak kriterij vrne oceno »skladno«, »delno«, »neskladno« ali »nepreverjeno«, dokaz z datoteko in vrstico ter predlog popravka. Nepovezane ADR-je izloči z razlogom.
+### Izvedeni lokalni pregled
 
-Za PR #4 uporabimo starša združitve `91bbc36` kot osnovo in glavo. Preverimo [002](../002-sledenje-tezi-in-kalkulator-odmerka/spec.md), US-18 ter predvsem ADR 0001, 0002, 0005, 0006 in 0009 v takratnem stanju. Ročno sledimo enemu kriteriju od UI do testa in zabeležimo morebitno razliko v oceni. Poročilo ostane lokalno do dovoljenja za objavo.
+Agentic Workflow je bil preveden in vključen v združitev PR-ja #6.
+Po uporabnikovih podatkih analiza na GitHubu zaradi napak usmerjanja
+modela, HTTP 502 in nedostopnosti modela prek Copilot tokena ni uspela.
+Za dokaz K6 smo zato uporabili lokalno veščino
+`.agents/skills/spec-compliance/SKILL.md`.
+
+Lokalni pregled je obravnaval dejanski diff PR-ja #6 do združitve
+`e695f52` in dokumente na tej reviziji. Rezultati in ročno preverjena
+sled E5 so v [poročilu](spec-compliance-report.md). Dve potrjeni
+odstopanji je dokumentiral Codex, uporabnik pa je po pregledu rezultatov
+ročno objavil oba Issue-a. K3 je zabeležen v
+[#12](https://github.com/matejadju/Petalog/issues/12), K9 pa v
+[#13](https://github.com/matejadju/Petalog/issues/13). Lokalni rezultat ne potrjuje
+delovanja Copilota ali samodejne objave.
 
 ### Pregled ločene aplikacije
 
