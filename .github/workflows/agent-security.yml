@@ -1,0 +1,91 @@
+name: Agent Security Scan
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'AGENTS.md'
+      - '**/AGENTS.md'
+      - '.agents'
+      - '.agents/skills'
+      - '.agents/skills/**'
+      - '.codex'
+      - '.codex/**'
+      - '**/.vscode'
+      - '**/.mcp.json'
+      - '**/.vscode/mcp.json'
+      - 'mcp-server/**'
+      - 'backend/prisma/mcp-*.ts'
+      - '.github/workflows/agent-security.yml'
+      - '.github/workflows/pr-report-comment.yml'
+      - '.github/scripts/agent-security*'
+      - '.github/scripts/pr-report-comment.cjs'
+      - '.github/scripts/report-archive.cjs'
+
+permissions:
+  contents: read
+
+jobs:
+  agent-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Install pinned Cisco Skill Scanner
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/agent-security-report"
+          printf '%s\n' '{"version":1,"status":"scan_error"}' \
+            > "$RUNNER_TEMP/agent-security-report/summary.json"
+          build_context="$(mktemp -d "$RUNNER_TEMP/agent-security-image.XXXXXX")"
+          docker build --tag petalog-agent-scanner --file - "$build_context" <<'DOCKERFILE'
+          FROM python:3.12-slim
+          RUN printf '%s %s\n' 'cisco-ai-skill-scanner==2.3.3' \
+                '--hash=sha256:b4941d549e0dcbebdce5d5913a785aac356f9a1de3004207a19409c3fe1b5db0' \
+                > /tmp/scanner.txt \
+              && python -m pip --isolated download --no-deps --only-binary=:all: \
+                --require-hashes -r /tmp/scanner.txt --dest /tmp \
+              && python -m pip --isolated install --no-cache-dir --only-binary=:all: /tmp/*.whl
+          DOCKERFILE
+
+      - name: Test and scan agent files offline
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          policy="$RUNNER_TEMP/agent-security-policy.py"
+          git cat-file -e "$BASE_SHA^{commit}"
+          policy_entry="$(git ls-tree "$BASE_SHA" -- .github/scripts/agent-security.py)"
+          if [[ -n "$policy_entry" ]]; then
+            git show "$BASE_SHA:.github/scripts/agent-security.py" > "$policy"
+          else
+            # Bootstrap the first revision in the same confined container.
+            cp .github/scripts/agent-security.py "$policy"
+          fi
+          options=(
+            --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges
+            --user "$(id -u):$(id -g)" --tmpfs /tmp -e HOME=/tmp --pids-limit 128 --memory 768m
+            --volume "$GITHUB_WORKSPACE:/repo:ro"
+          )
+          result=0
+          docker run "${options[@]}" petalog-agent-scanner \
+            python -IB /repo/.github/scripts/agent-security.test.py || result=$?
+          docker run "${options[@]}" \
+            --volume "$RUNNER_TEMP/agent-security-report:/report" \
+            --volume "$policy:/policy.py:ro" \
+            petalog-agent-scanner python -IB /policy.py /repo /report/summary.json || result=$?
+          exit "$result"
+
+      - name: Upload agent security report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: agent-security-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/agent-security-report/summary.json
+          if-no-files-found: error
+          retention-days: 7

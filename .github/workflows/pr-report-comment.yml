@@ -2,7 +2,7 @@ name: Petalog PR summaries
 
 on:
   workflow_run:
-    workflows: ["Petalog CI/CD", "MegaLinter"]
+    workflows: ["Petalog CI/CD", "MegaLinter", "Agent Security Scan"]
     types: [completed]
 
 permissions: {}
@@ -14,7 +14,8 @@ jobs:
       github.event.workflow_run.repository.id == github.event.repository.id &&
       (
         github.event.workflow_run.path == '.github/workflows/ci-cd.yml' ||
-        github.event.workflow_run.path == '.github/workflows/megalinter.yml'
+        github.event.workflow_run.path == '.github/workflows/megalinter.yml' ||
+        github.event.workflow_run.path == '.github/workflows/agent-security.yml'
       )
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -40,15 +41,13 @@ jobs:
         with:
           script: |
             try {
-              const path = context.payload.workflow_run.path
-
-              if (path === '.github/workflows/ci-cd.yml') {
-                const { publish } = require('./.github/scripts/e2e-comment.cjs')
-                await publish(github, context, core)
-              } else if (path === '.github/workflows/megalinter.yml') {
-                const { publish } = require('./.github/scripts/megalinter-comment.cjs')
-                await publish(github, context, core)
-              }
+              const publishers = new Map([
+                ['.github/workflows/ci-cd.yml', './.github/scripts/e2e-comment.cjs'],
+                ['.github/workflows/megalinter.yml', './.github/scripts/megalinter-comment.cjs'],
+                ['.github/workflows/agent-security.yml', './.github/scripts/agent-security-comment.cjs'],
+              ])
+              const modulePath = publishers.get(context.payload.workflow_run.path)
+              if (modulePath) await require(modulePath).publish(github, context, core)
             } catch {
               core.setFailed('PR report comment could not be published.')
             }

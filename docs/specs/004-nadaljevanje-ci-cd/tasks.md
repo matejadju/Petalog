@@ -75,10 +75,10 @@ Polje označimo šele po preverjanju rezultata. Dokaze zbiramo ob ustreznem krit
 
 ## Faza 5 – Varnost agenta (K5)
 
-- [ ] Ocenjuj Snyk Agent Scan in lokalno alternativo na sintetičnih konfiguracijah. Zabeleži podprte formate, prenos podatkov in odločitev.
-- [ ] Uvedi filter iz načrta in preveri vsako skupino poti posebej, vključno s premikom iz nadzorovane mape.
-- [ ] Izvedi statični pregled brez izvajanja vsebine PR. S kontrolnim primerom preveri zaznavo preširokih pravic in očiščeno poročilo.
-- [ ] Dokaži uspeh po popravku, blokado ob odpovedi skenerja ter preskok brez zagona skenerja pri običajni spremembi UI.
+- [x] Izberi Cisco Skill Scanner 2.3.3 za statično analizo veščin in dokumentiraj omejitve ter uporabo brez LLM.
+- [x] Dodaj filter poti, lokalno validacijo, izoliran zagon in strukturiran artefakt z blokado ob napaki.
+- [x] Dodaj objavo Agent Security Scan v skupni workflow komentarjev in regresijske teste za filter, validacijo, neveljaven izvid in ponovitev.
+- [ ] Na GitHubu preveri čist pregled z dejanskim Cisco skenerjem, blokado ob kontrolni kršitvi ali odpovedi, sprožitev ob premiku ter preskok pri spremembi UI. Preveri objavo in posodobitev komentarja po uvedbi na privzeti veji.
 
 ## Faza 6 – Skill za skladnost (K6)
 

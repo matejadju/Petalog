@@ -1,5 +1,5 @@
-const { execFileSync } = require("node:child_process");
-const { findPublication, writePublication } = require("./pr-report-comment.cjs");
+const { readArchive } = require("./report-archive.cjs");
+const { publishArchive } = require("./pr-report-comment.cjs");
 
 const marker = "<!-- petalog-megalinter-summary -->";
 const archiveLimit = 16 * 1024 * 1024;
@@ -30,64 +30,7 @@ const labels = {
   unknown: "⚠️ Ni potrjeno",
 };
 
-function readReports(archive) {
-  if (
-    !(Buffer.isBuffer(archive) || archive instanceof ArrayBuffer) ||
-    archive.byteLength > archiveLimit
-  )
-    throw new Error("Invalid report archive size or type.");
-  // Read only allowed entries in memory, with no extraction or import of artefact code.
-  const json = execFileSync(
-    process.platform === "win32" ? "python" : "python3",
-    [
-      "-I",
-      "-c",
-      `
-import io, json, stat, sys, zipfile
-with zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())) as archive:
-    entries = archive.infolist()
-    if len(entries) > 4096:
-        raise ValueError()
-    output = {}
-    total = 0
-    for key, name in json.loads(sys.argv[1]).items():
-        matches = [entry for entry in entries if entry.filename == name]
-        if not matches:
-            continue
-        if len(matches) != 1:
-            raise ValueError()
-        entry = matches[0]
-        total += entry.file_size
-        if (entry.file_size > 4194304 or total > 8388608
-                or stat.S_ISLNK(entry.external_attr >> 16)
-                or entry.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)):
-            raise ValueError()
-        try:
-            output[key] = archive.read(entry).decode("utf-8")
-        except UnicodeDecodeError:
-            continue
-    sys.stdout.buffer.write(json.dumps(output, ensure_ascii=False).encode("utf-8"))
-`,
-      JSON.stringify(entries),
-    ],
-    {
-      input: Buffer.from(archive),
-      env: { PATH: process.env.PATH },
-      stdio: ["pipe", "pipe", "ignore"],
-      timeout: 5000,
-      maxBuffer: archiveLimit,
-    },
-  );
-  const reports = {};
-  for (const [key, value] of Object.entries(JSON.parse(json.toString("utf8")))) {
-    try {
-      reports[key] = JSON.parse(value);
-    } catch (error) {
-      if (!(error instanceof SyntaxError)) throw error;
-    }
-  }
-  return reports;
-}
+const readReports = (archive) => readArchive(archive, entries, archiveLimit);
 
 function linterStatus(report, key) {
   const rows = report?.linters;
@@ -237,48 +180,15 @@ function render(publication, reports, artifact) {
 }
 
 async function publish(github, context, core, decode = readReports) {
-  const run = context.payload.workflow_run;
-  if (run?.name !== "MegaLinter" || run.status !== "completed") return;
-  const publication = await findPublication(
-    github,
-    context,
-    core,
-    ".github/workflows/megalinter.yml",
-    "megalinter",
-  );
-  if (!publication) return;
-  if (publication.job.status !== "completed") return;
-  const { repo, runParams, attempt } = publication;
-  const { actions } = github.rest;
-  const files = await github.paginate(actions.listWorkflowRunArtifacts, {
-    ...runParams,
-    per_page: 100,
+  return publishArchive(github, context, core, {
+    workflow: "MegaLinter",
+    workflowPath: ".github/workflows/megalinter.yml",
+    job: "megalinter",
+    prefix: "megalinter",
+    archiveLimit,
+    marker,
+    render,
+    decode,
   });
-  const candidates = files.filter((file) => file.name === `megalinter-${run.id}-${attempt}`);
-  const candidate = candidates.length === 1 ? candidates[0] : undefined;
-  const artifact =
-    candidate?.expired === false && Number.isSafeInteger(candidate.id) && candidate.id > 0
-      ? candidate
-      : undefined;
-  let reports = {};
-  if (
-    artifact &&
-    Number.isSafeInteger(artifact.size_in_bytes) &&
-    artifact.size_in_bytes > 0 &&
-    artifact.size_in_bytes <= archiveLimit
-  ) {
-    try {
-      const { data } = await actions.downloadArtifact({
-        ...repo,
-        artifact_id: artifact.id,
-        archive_format: "zip",
-      });
-      reports = decode(data);
-    } catch {
-      core.warning("Could not read the MegaLinter report.");
-    }
-  }
-  await writePublication(github, publication, marker, render(publication, reports, artifact));
 }
-
 module.exports = { publish, render, readReports };

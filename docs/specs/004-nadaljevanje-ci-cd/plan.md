@@ -99,11 +99,33 @@ Pravila preverimo na ločenih pozitivnih in negativnih vzorcih. Namenske vzorce 
 
 ## 4. Pregled agenta (K5)
 
-Filter zajema `AGENTS.md` tudi v podmapah, `.codex/**`, `.agents/skills/**`, `mcp-server/**`, manifeste MCP, `backend/prisma/mcp-*.ts` in definicije samega pregleda. Sprememba zgolj opisne dokumentacije zunaj teh poti pregled preskoči. Izbris preverimo tudi v diffu, saj datoteke v glavi ni več.
+Workflow `agent-security.yml` se sproži za PR v `main`, če diff zadeva
+`AGENTS.md`, `.codex`, veščine, manifeste MCP, `mcp-server/**`,
+`backend/prisma/mcp-*.ts` ali implementacijo pregleda in objave. Filter
+uporablja spremenjene poti GitHuba, zato premaknjena ali izbrisana datoteka
+še vedno sproži pregled. Pregleda se konfiguracija na glavi PR-ja.
 
-V izoliranem opravilu uporabimo pripeto različico Snyk Agent Scan ali primerljivo statično orodje. Pred izbiro na vzorcih preverimo podporo za TOML, Markdown in MCP. Nepokrite oblike dopolnimo z lokalnimi pravili za razširjene pravice, nevarne ukaze v hookih, navodila za razkritje podatkov in nezaželene zunanje povezave MCP. Blokiramo nove visoke in kritične ugotovitve ter kršitve teh pravil.
+Cisco Skill Scanner 2.3.3 je pripet z različico in kontrolno vsoto kolesa
+Linux x86-64 iz PyPI. Uporablja se samo `StaticAnalyzer`. Orodje se
+namesti med gradnjo slike. Med pregledom je omrežje odklopljeno, datoteke
+repozitorija so priklopljene samo za branje, kontejner pa nima poverilnic.
+MCP strežniki, hooki in vsebina veščin se ob pregledu ne izvajajo.
 
-Pregledujemo samo sledene dovoljene datoteke kot podatke. Brez zagona strežnikov MCP, hookov ali skillov iz PR, dostopa do uporabniškega profila ali pošiljanja vsebine zunanji storitvi brez potrditve. Če orodje zahteva tak dostop, uporabimo preverjeno lokalno alternativo. Politiko in izvedbo preverjanja vzamemo iz zaupanja vredne osnove. Poročilo vsebuje pot, pravilo, resnost in priporočilo brez občutljivih odlomkov.
+Lokalni pregled razčleni TOML in sintakso pravil ter preveri dovoljeni
+profil, ukaze MCP in hookov, sklice na okolijske spremenljivke, oddaljene
+povezave in znane vzorce nevarnih navodil. Sprememba obstoječega hooka
+zahteva pregled kode in posodobitev njegove odobrene kontrolne vsote.
+Politiko vzame iz osnovnega SHA-ja PR. Ob prvi uvedbi politika v osnovi
+še manjka, zato se v istem izoliranem kontejnerju uporabi različica iz PR.
+Vsaka lokalna kršitev, visoka ali kritična ugotovitev Cisco ter napaka
+pregleda blokira CI. Nižje ugotovitve ostanejo v strukturiranem izvidu.
+
+Izvid vsebuje izvor, pot, pravilo in resnost brez surovih odlomkov.
+Skupni objavljalnik s privzete veje na PR zapiše samo števce, status in
+povezave. Statični pregled nima vpogleda v dejanske okolijske vrednosti,
+delovanje MCP ali dinamično vedenje hookov. Vzorci lahko zgrešijo
+prikrita navodila ali označijo legitimna navodila. Uspešen izvid pomeni,
+da pregled ni našel blokirajočih vzorcev.
 
 ## 5. Komentarji in dovoljenja (K8–K9)
 
