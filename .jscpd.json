@@ -16,6 +16,7 @@
     "**/test-results/**",
     "**/megalinter-reports/**",
     "**/package-lock.json",
-    "**/*.md"
+    "**/*.md",
+    "**/.github/workflows/spec-compliance.lock.yml"
   ]
 }

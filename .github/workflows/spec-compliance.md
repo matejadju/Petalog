@@ -12,6 +12,8 @@ if: github.event.pull_request.merged == true && github.event.pull_request.base.r
 engine: copilot
 strict: true
 checkout: false
+observability:
+  otlp: false
 permissions:
   contents: read
   pull-requests: read
