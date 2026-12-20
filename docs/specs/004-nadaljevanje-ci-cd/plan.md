@@ -186,3 +186,17 @@ V dovoljenem okolju pregledamo glavne tokove, dokumentacijo in odprte ter zaprte
 ## Odprte odločitve
 
 Pred uvedbo potrdimo pragove analizatorjev in hrambo videov, lokalno podporo izbranega skenerja, pravice za komentarje iz forkov, pravila veje in povezavo do druge aplikacije in njenega repozitorija. Za spremembe workflowov, zaščite vej in zunanje objave je potrebna izrecna potrditev. Ne spreminjamo migracij, avtentikacije, okolijskih datotek ali nastavitev Azure.
+
+## Preverjanje izvedbe CI/CD
+
+Na pull requestu #6 so uspešno zaključila vsa zahtevana
+preverjanja: lint, build, test, E2E in MegaLinter.
+Uspešno se je zaključil tudi Agent Security Scan.
+
+Agentic Workflow je bil preveden v strogem načinu brez
+napak in opozoril. Ob prvi združitvi v vejo main se je
+workflow sprožil, vendar aktivacija ni našla definicije
+agenta na predhodnem osnovnem commitu.
+
+Dejansko izvajanje agenta in objavljanje ugotovitev
+bosta preverjena pri naslednji združitvi pull requesta.

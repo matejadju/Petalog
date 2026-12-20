@@ -139,4 +139,12 @@ Pred zaključkom:
 4. Navedi morebitne omejitve ali neuspešna preverjanja.
 5. Spremembe pripravi za pregled v pull requestu.
 
+## Agentic Workflows
+
+- Spremembe definicij Agentic Workflows zahtevajo ponovno
+  prevajanje v strogem načinu.
+- Generiranih datotek `.lock.yml` ne spreminjamo ročno.
+- Pri analizi ohranimo omejitve dovoljenj, orodij in
+  dostopa do omrežja.
+
 Ne združuj pull requesta v `main` brez potrditve uporabnika.
