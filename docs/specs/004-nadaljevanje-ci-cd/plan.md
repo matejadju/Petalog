@@ -137,6 +137,42 @@ Napaka objave je vidna v opravilu objavljalnika in omogoča ponovitev. Komentar 
 
 ## 6. Skill in pregled druge aplikacije (K6–K7)
 
+`spec-compliance.md` določa ločeni GitHub Agentic Workflow za pregled po
+združitvi v `main`. Dogodek `pull_request_target: closed` uporablja
+definicijo iz ciljne veje, pogoj `merged == true` pa prepreči analizo
+ob zaprtju brez združitve. Copilot uporablja obstoječi
+`COPILOT_GITHUB_TOKEN`. Izvorni PR se ne prevzame v delovni imenik.
+Agent nima lupine ali MCP strežnikov iz repozitorija. Bere prek
+omejenega nabora GitHubovih orodij za trenutni repozitorij.
+
+Pregled uporabi dejanski diff PR-ja, končno vsebino ob združitvenem SHA-ju
+ter povezane specifikacije, sprejete ADR-je, arhitekturo in uporabniške
+zgodbe na isti reviziji. Predloga ADR je izključena. Samo potrjena in
+nepodvojena odstopanja lahko ustvarijo največ tri Issue-e v slovenščini
+prek `safe-outputs.create-issue`. Agent preveri tudi zaprte Issue-e,
+varovalka pri objavi pa zavrne podvojen stabilni naslov. Čist ali
+nepreverljiv pregled se zabeleži z `noop`.
+
+Datoteko `spec-compliance.lock.yml` ustvari gh-aw v1.5.2 z možnostjo
+`--strict`. Za prevod v PowerShellu iz korena repozitorija uporabimo:
+
+```powershell
+$repo = (Get-Location).Path
+$image = 'ghcr.io/github/gh-aw@sha256:d285e1cfa699596cdd027eea8723a6d37763c6efa1f6cb764ee64d840745a41b'
+docker run --rm --mount "type=bind,source=$repo,target=/workspace" --workdir /workspace `
+  --env GIT_CONFIG_COUNT=1 --env GIT_CONFIG_KEY_0=safe.directory --env GIT_CONFIG_VALUE_0=/workspace `
+  --entrypoint gh $image aw compile spec-compliance --strict
+```
+
+Po prevodu pregledamo dogodke, pogoj združitve in dovoljenja v zaklepu
+ter izvedemo YAMLLint, MegaLinter, JSCPD, Semgrep in preverjanje obsega
+Agent Security Scan. Pred uvedbo avtoriziranega pisanja preverimo v
+ločenem poskusnem repozitoriju s staged safe outputs. Po uvedbi na
+`main` preverimo zaprtje brez združitve, združitev skladnega PR-ja,
+potrjeno odstopanje in ponovitev iste izvedbe. Preverimo ujemanje SHA-ja
+in dokaza ter odsotnost podvojenih Issue-ov. Nedostopen ali skrajšan
+diff in nedostopna dokumentacija pustita oceno nepreverjeno.
+
 Po odobritvi pisanja v zaščiteno mapo predlagamo `.agents/skills/check-spec-compliance/SKILL.md`. Obstoječa skilla za dodajanje API in pisanje testov ostaneta nespremenjena. Novi skill samo bere diff, zgodbo, specifikacijo, načrt, naloge, sprejete ADR-je in teste. Za vsak kriterij vrne oceno »skladno«, »delno«, »neskladno« ali »nepreverjeno«, dokaz z datoteko in vrstico ter predlog popravka. Nepovezane ADR-je izloči z razlogom.
 
 Za PR #4 uporabimo starša združitve `91bbc36` kot osnovo in glavo. Preverimo [002](../002-sledenje-tezi-in-kalkulator-odmerka/spec.md), US-18 ter predvsem ADR 0001, 0002, 0005, 0006 in 0009 v takratnem stanju. Ročno sledimo enemu kriteriju od UI do testa in zabeležimo morebitno razliko v oceni. Poročilo ostane lokalno do dovoljenja za objavo.

@@ -82,6 +82,13 @@ Polje označimo šele po preverjanju rezultata. Dokaze zbiramo ob ustreznem krit
 
 ## Faza 6 – Skill za skladnost (K6)
 
+- [x] Dodaj definicijo `spec-compliance.md` z analizo po združitvi,
+  bralnimi orodji in omejeno objavo potrjenih odstopanj.
+- [ ] Prevedi definicijo z gh-aw v1.5.2 in `--strict`, preglej generirani
+  `.lock.yml` ter zaženi obstoječe linterje in varnostne preglede.
+- [ ] Po uvedbi na `main` preveri dejanski združeni PR brez odstopanj,
+  kontrolno dokazljivo odstopanje, ponovno izvedbo brez podvajanja in
+  zaprt PR brez združitve. Primerjaj objavljeni dokaz z združitvenim SHA-jem.
 - [ ] Opredeli vhodne podatke, izbiro povezanih specifikacij in sprejetih ADR-jev ter ravnanje ob manjkajočem dokumentu.
 - [ ] V dovoljeni seji pripravi skill po strukturi obstoječih skillov. Za vsako oceno zahtevaj kriterij, dokaz, pojasnilo in po potrebi popravek.
 - [ ] Za PR #4 preveri starša `91bbc36`, shrani polna SHA in preglej njun diff s takratnimi dokumenti za US-18.
